@@ -868,8 +868,8 @@ textarea:focus-visible {
 /* Sticky Note (Tactile clue on phone corner) */
 .sticky-note {
   position: absolute;
-  right: -38px;
-  top: 202px;
+  right: -10px;
+  top: 18px;
   width: 98px;
   padding: 10px 10px 12px;
   border: none;
@@ -879,7 +879,7 @@ textarea:focus-visible {
   font-family: "Caveat", cursive;
   font-size: 17px;
   line-height: 1.08;
-  transform: rotate(6deg);
+  transform: rotate(10deg);
   box-shadow:
     0 8px 18px rgba(0, 0, 0, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
@@ -895,7 +895,7 @@ textarea:focus-visible {
   position: absolute;
   top: -8px;
   left: 50%;
-  transform: translateX(-50%) rotate(-3deg);
+  transform: translateX(-50%) rotate(-4deg);
   width: 42px;
   height: 14px;
   background: rgba(255, 255, 255, 0.38);
@@ -904,7 +904,7 @@ textarea:focus-visible {
 }
 
 .sticky-note:hover {
-  transform: rotate(2deg) scale(1.05);
+  transform: rotate(5deg) scale(1.05);
 }
 
 .sticky-pin-code {

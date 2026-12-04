@@ -29,7 +29,7 @@ const DevEditorModal = import.meta.env.DEV
   ? lazy(() => import('./components/EditorModal.tsx').then((m) => ({ default: m.EditorModal })))
   : null;
 
-const PHONE_FIT_W = 424;
+const PHONE_FIT_W = 380;
 const PHONE_FIT_H = 646;
 
 export default function App() {
