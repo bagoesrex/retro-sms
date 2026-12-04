@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HP Jadul SMS — Giftkuy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #141110;
+      --bg-warm: #241b17;
+      --phone-body-top: #2c3e58;
+      --phone-body-mid: #1f2d42;
+      --phone-body-bot: #152030;
+      --phone-bezel: #dcd6c8;
+      --phone-bezel-shadow: #aba495;
+      --lcd-bg: #9ab574;
+      --lcd-bg-lit: #b4d186;
+      --lcd-ink: #1a2414;
+      --lcd-ink-soft: #38492d;
+      --key-bg: #e8e3d8;
+      --key-shadow: #9b9588;
+      --navi-bg: #3b6ea5;
+      --navi-dark: #254b75;
+      --sticky-bg: #f6e27a;
+      --sticky-ink: #3e3116;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(ellipse 85% 65% at 50% 35%, rgba(92, 65, 48, 0.42) 0%, rgba(20, 17, 16, 0.96) 72%),
+        linear-gradient(135deg, rgba(255, 214, 165, 0.06) 0%, transparent 45%, rgba(0, 0, 0, 0.4) 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #efe9df;
+    }
+
+    /* Fixed-layout viewport lock: stage keeps exact proportions & physical size across zoom in/out */
+    #viewport-lock {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      position: relative;
+      width: 520px;
+      height: 860px;
+      flex-shrink: 0;
+      transform-origin: center center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 32px 28px 26px;
+      will-change: transform;
+    }
+
+    /* Subtle diagonal ambient beam */
+    .ambient-beam {
+      position: absolute;
+      top: -60px;
+      left: -80px;
+      width: 620px;
+      height: 360px;
+      background: linear-gradient(145deg, rgba(255, 224, 178, 0.08) 0%, rgba(255, 224, 178, 0) 65%);
+      pointer-events: none;
+      transform: rotate(-10deg);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      z-index: 5;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: #c9b9a6;
+    }
+
+    .header-dedication {
+      font-family: "Caveat", cursive;
+      font-size: 28px;
+      line-height: 1;
+      color: #f6ead9;
+    }
+
+    .sound-btn {
+      appearance: none;
+      border: 1px solid rgba(239, 233, 223, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e7ddd0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.1px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    }
+
+    .sound-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(239, 233, 223, 0.4);
+    }
+
+    .sound-btn:active {
+      transform: scale(0.96);
+    }
+
+    .sound-btn.muted {
+      opacity: 0.6;
+    }
+
+    /* Phone Wrapper + Sticky Note */
+    .phone-scene {
+      position: relative;
+      width: 340px;
+      height: 646px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+
+    .phone-shadow {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      height: 34px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 72%);
+      pointer-events: none;
+    }
+
+    /* Retro Phone Body (Nokia 3310 inspired) */
+    .phone-body {
+      position: relative;
+      width: 296px;
+      height: 622px;
+      border-radius: 56px 56px 76px 76px / 68px 68px 94px 94px;
+      background: linear-gradient(165deg, var(--phone-body-top) 0%, var(--phone-body-mid) 48%, var(--phone-body-bot) 100%);
+      box-shadow:
+        inset 0 3px 5px rgba(255, 255, 255, 0.24),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.55),
+        inset 8px 0 12px rgba(255, 255, 255, 0.06),
+        inset -8px 0 12px rgba(0, 0, 0, 0.35),
+        0 26px 46px rgba(0, 0, 0, 0.68),
+        0 4px 12px rgba(0, 0, 0, 0.45);
+      padding: 20px 18px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.12s ease;
+    }
+
+    .phone-body.vibrating {
+      animation: phoneVibrate 0.36s linear 2;
+    }
+
+    .phone-body.shake-error {
+      animation: phoneShake 0.32s ease;
+    }
+
+    @keyframes phoneVibrate {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-2px, 1px) rotate(-0.8deg); }
+      40% { transform: translate(2px, -1px) rotate(0.8deg); }
+      60% { transform: translate(-2px, -1px) rotate(-0.6deg); }
+      80% { transform: translate(2px, 1px) rotate(0.6deg); }
+    }
+
+    @keyframes phoneShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    /* Side grip accents */
+    .phone-grip {
+      position: absolute;
+      top: 108px;
+      width: 6px;
+      height: 220px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #b8b1a3 0%, #8e877a 100%);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    .phone-grip.left { left: -2px; }
+    .phone-grip.right { right: -2px; }
+
+    /* Earpiece Speaker */
+    .earpiece {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+      margin-bottom: 12px;
+    }
+
+    .earpiece span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #0d131d;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Inner Cream Faceplate Bezel */
+    .faceplate {
+      width: 254px;
+      background: linear-gradient(180deg, #e7e2d6 0%, var(--phone-bezel) 55%, #cbc4b5 100%);
+      border-radius: 28px 28px 36px 36px / 24px 24px 36px 36px;
+      padding: 12px 14px 16px;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.8),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.2),
+        0 3px 8px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .brand-plate {
+      background: #1a2638;
+      color: #e9e4d9;
+      font-family: "Silkscreen", monospace;
+      font-size: 11px;
+      letter-spacing: 2.4px;
+      padding: 3px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    /* LCD Screen Frame */
+    .lcd-bezel {
+      width: 224px;
+      height: 186px;
+      background: #232a20;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow:
+        inset 0 3px 6px rgba(0, 0, 0, 0.75),
+        0 1px 0 rgba(255, 255, 255, 0.75);
+      position: relative;
+    }
+
+    .lcd-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: var(--lcd-bg);
+      border-radius: 7px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: var(--lcd-ink);
+      font-family: "VT323", "Courier New", monospace;
+      box-shadow: inset 0 2px 10px rgba(20, 32, 14, 0.35);
+      transition: background-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .lcd-screen.backlight {
+      background-color: var(--lcd-bg-lit);
+      box-shadow:
+        inset 0 0 18px rgba(214, 248, 152, 0.65),
+        0 0 16px rgba(176, 214, 118, 0.38);
+    }
+
+    /* Subtle dot-matrix grid overlay */
+    .lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(26, 36, 20, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(26, 36, 20, 0.06) 1px, transparent 1px);
+      background-size: 3px 3px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* LCD Status Bar */
+    .lcd-status {
+      height: 22px;
+      padding: 3px 7px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(26, 36, 20, 0.22);
+      font-size: 13px;
+      line-height: 1;
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .signal-bars,
+    .battery-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .signal-bars span {
+      width: 3px;
+      background: var(--lcd-ink);
+      display: block;
+    }
+    .signal-bars span:nth-child(1) { height: 4px; }
+    .signal-bars span:nth-child(2) { height: 6px; }
+    .signal-bars span:nth-child(3) { height: 8px; }
+    .signal-bars span:nth-child(4) { height: 11px; }
+
+    .status-carrier {
+      font-family: "Silkscreen", monospace;
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      font-weight: 700;
+    }
+
+    .battery-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .battery-body {
+      width: 18px;
+      height: 10px;
+      border: 1.5px solid var(--lcd-ink);
+      padding: 1px;
+      display: flex;
+      gap: 1px;
+    }
+
+    .battery-body span {
+      flex: 1;
+      background: var(--lcd-ink);
+    }
+
+    .battery-tip {
+      width: 2px;
+      height: 5px;
+      background: var(--lcd-ink);
+    }
+
+    /* LCD Main Content Area */
+    .lcd-body {
+      flex: 1;
+      padding: 6px 8px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* LCD Softkey Footer */
+    .lcd-softkey {
+      height: 22px;
+      border-top: 1px solid rgba(26, 36, 20, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7px;
+      font-family: "Silkscreen", monospace;
+      font-size: 9px;
+      font-weight: 700;
+      position: relative;
+      z-index: 4;
+      flex-shrink: 0;
+    }
+
+    .softkey-action {
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+
+    .softkey-action.primary {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg-lit);
+      padding: 2px 7px;
+    }
+
+    /* Standby Screen */
+    .standby-view {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .standby-clock {
+      font-family: "Silkscreen", monospace;
+      font-size: 26px;
+      letter-spacing: 2px;
+      line-height: 1.1;
+    }
+
+    .standby-date {
+      font-size: 15px;
+      color: var(--lcd-ink-soft);
+      letter-spacing: 0.5px;
+    }
+
+    .standby-alert {
+      margin-top: 8px;
+      border: 1.5px solid var(--lcd-ink);
+      padding: 5px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      background: rgba(26, 36, 20, 0.08);
+      cursor: pointer;
+    }
+
+    .standby-alert.pulse {
+      animation: lcdBlink 1.3s steps(2, start) infinite;
+    }
+
+    @keyframes lcdBlink {
+      0%, 100% { background: rgba(26, 36, 20, 0.14); }
+      50% { background: transparent; }
+    }
+
+    .dial-preview {
+      font-family: "Silkscreen", monospace;
+      font-size: 18px;
+      letter-spacing: 2px;
+      margin-top: 6px;
+      min-height: 22px;
+      word-break: break-all;
+    }
+
+    /* Inbox Screen */
+    .inbox-header {
+      font-family: "Silkscreen", monospace;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-bottom: 1px dashed rgba(26, 36, 20, 0.38);
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .inbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    .inbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 5px;
+      font-size: 16px;
+      line-height: 1.15;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .inbox-item.selected {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg-lit);
+    }
+
+    .inbox-icon {
+      font-size: 12px;
+      width: 14px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .inbox-title {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Message Reader */
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      border-bottom: 1px dashed rgba(26, 36, 20, 0.35);
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+    }
+
+    .msg-text {
+      flex: 1;
+      font-size: 17px;
+      line-height: 1.18;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+
+    .msg-music-bar {
+      margin-top: 4px;
+      border: 1px solid var(--lcd-ink);
+      padding: 2px 6px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(26, 36, 20, 0.08);
+    }
+
+    .music-notes {
+      display: inline-block;
+    }
+
+    .music-notes.playing {
+      animation: noteBounce 0.6s steps(2, start) infinite;
+    }
+
+    @keyframes noteBounce {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    /* PIN Lock Screen */
+    .pin-view {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .pin-title {
+      font-family: "Silkscreen", monospace;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+    }
+
+    .pin-slots {
+      display: flex;
+      gap: 7px;
+      margin: 4px 0;
+    }
+
+    .pin-slot {
+      width: 24px;
+      height: 28px;
+      border: 1.5px solid var(--lcd-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Silkscreen", monospace;
+      font-size: 15px;
+      background: rgba(26, 36, 20, 0.06);
+    }
+
+    .pin-slot.filled {
+      background: var(--lcd-ink);
+      color: var(--lcd-bg-lit);
+    }
+
+    .pin-hint {
+      font-size: 14px;
+      color: var(--lcd-ink-soft);
+      line-height: 1.1;
+    }
+
+    .center-status {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .pixel-heart {
+      font-size: 26px;
+      line-height: 1;
+      animation: heartBeat 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    /* Navigation Cluster */
+    .nav-cluster {
+      width: 224px;
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 60px 1fr 60px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-navi {
+      height: 32px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #4b82bd 0%, var(--navi-bg) 55%, var(--navi-dark) 100%);
+      color: #f4f7fb;
+      font-family: "Silkscreen", monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.35),
+        0 4px 0 #17304d,
+        0 6px 8px rgba(0, 0, 0, 0.35);
+      transition: transform 0.06s, box-shadow 0.06s;
+    }
+
+    .btn-navi:active,
+    .btn-navi.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 2px 3px rgba(0, 0, 0, 0.3),
+        0 1px 0 #17304d;
+    }
+
+    .btn-clear {
+      height: 30px;
+      border: none;
+      border-radius: 14px 8px 14px 14px;
+      background: linear-gradient(180deg, #f3efe6 0%, #d4cec0 100%);
+      color: #2b323b;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        0 3px 0 #8d877a,
+        0 5px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.06s, box-shadow 0.06s;
+    }
+
+    .btn-clear:active,
+    .btn-clear.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8d877a;
+    }
+
+    .arrow-rocker {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-arrow {
+      flex: 1;
+      height: 30px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f3efe6 0%, #d4cec0 100%);
+      color: #232d3b;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        0 3px 0 #8d877a,
+        0 5px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.06s, box-shadow 0.06s;
+    }
+
+    .btn-arrow:active,
+    .btn-arrow.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8d877a;
+    }
+
+    /* T9 Keypad */
+    .keypad {
+      width: 224px;
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 12px;
+    }
+
+    .key-btn {
+      height: 44px;
+      border: none;
+      border-radius: 12px 12px 16px 16px;
+      background: linear-gradient(180deg, #f4f1ea 0%, var(--key-bg) 60%, #cfc9bb 100%);
+      color: #1c2838;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.92),
+        0 4px 0 #7b7569,
+        0 6px 8px rgba(0, 0, 0, 0.42);
+      transition: transform 0.06s, box-shadow 0.06s;
+    }
+
+    .key-btn:active,
+    .key-btn.pressed {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.25),
+        0 1px 0 #7b7569;
+    }
+
+    .key-num {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .key-sub {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #556170;
+      margin-top: 2px;
+    }
+
+    /* Bottom Mic Slit */
+    .mic-slit {
+      width: 34px;
+      height: 4px;
+      border-radius: 4px;
+      background: #0c131d;
+      margin-top: 16px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Sticky Note (Tactile clue on phone corner) */
+    .sticky-note {
+      position: absolute;
+      right: -62px;
+      top: 205px;
+      width: 108px;
+      padding: 10px 10px 12px;
+      background: linear-gradient(160deg, #fceb8b 0%, var(--sticky-bg) 72%, #e6ce60 100%);
+      color: var(--sticky-ink);
+      font-family: "Caveat", cursive;
+      font-size: 17px;
+      line-height: 1.08;
+      transform: rotate(6deg);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      border-radius: 2px 2px 12px 2px;
+      cursor: pointer;
+      z-index: 8;
+      transition: transform 0.2s ease;
+    }
+
+    .sticky-note::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-3deg);
+      width: 42px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.38);
+      border-left: 1px dashed rgba(255, 255, 255, 0.5);
+      border-right: 1px dashed rgba(255, 255, 255, 0.5);
+    }
+
+    .sticky-note:hover {
+      transform: rotate(2deg) scale(1.05);
+    }
+
+    .sticky-pin-code {
+      display: inline-block;
+      margin-top: 3px;
+      font-weight: 700;
+      font-size: 19px;
+      text-decoration: underline wavy rgba(62, 49, 22, 0.45);
+    }
+
+    /* Footer Dynamic Prompt */
+    .bottom-hint {
+      width: 100%;
+      text-align: center;
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-text {
+      font-size: 13px;
+      color: #d6c9b8;
+      letter-spacing: 0.2px;
+      min-height: 20px;
+    }
+
+    .brand-footer {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(214, 201, 184, 0.42);
+    }
+
+    /* Toast for Sticky Note zoom / quick info */
+    .note-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 10, 9, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .note-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .note-card {
+      width: 300px;
+      padding: 26px 24px 22px;
+      background: linear-gradient(160deg, #fdf09b 0%, var(--sticky-bg) 80%);
+      color: var(--sticky-ink);
+      font-family: "Caveat", cursive;
+      font-size: 26px;
+      line-height: 1.2;
+      border-radius: 4px 4px 18px 4px;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.6);
+      transform: rotate(-1.5deg);
+      text-align: center;
+    }
+
+    .note-close-btn {
+      margin-top: 18px;
+      appearance: none;
+      border: 1.5px solid rgba(62, 49, 22, 0.45);
+      background: rgba(62, 49, 22, 0.08);
+      color: var(--sticky-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport-lock">
+    <main id="stage" aria-label="HP Jadul SMS Giftkuy">
+      <div class="ambient-beam"></div>
+
+      <header class="top-bar">
+        <div class="header-meta">
+          <div class="header-kicker" id="headerKicker">4 PESAN DI KOTAK MASUK</div>
+          <div class="header-dedication">untuk Tole</div>
+        </div>
+        <button type="button" class="sound-btn" id="soundToggle" aria-pressed="true">
+          <span id="soundIcon">♪</span>
+          <span id="soundLabel">SUARA AKTIF</span>
+        </button>
+      </header>
+
+      <section class="phone-scene">
+        <div class="phone-shadow"></div>
+
+        <div class="phone-body" id="phoneBody">
+          <div class="phone-grip left"></div>
+          <div class="phone-grip right"></div>
+
+          <div class="earpiece" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="faceplate">
+            <div class="brand-plate">GIFTKUY</div>
+
+            <div class="lcd-bezel">
+              <div class="lcd-screen backlight" id="lcdScreen">
+                <div class="lcd-status">
+                  <div class="signal-bars" aria-label="Sinyal penuh">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                  <div class="status-carrier">GIFTKUY</div>
+                  <div class="battery-icon" aria-label="Baterai penuh">
+                    <div class="battery-body">
+                      <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="battery-tip"></div>
+                  </div>
+                </div>
+
+                <div class="lcd-body" id="lcdBody"></div>
+
+                <div class="lcd-softkey" id="lcdSoftkey"></div>
+              </div>
+            </div>
+
+            <div class="nav-cluster">
+              <button type="button" class="btn-clear" id="btnClear" title="Kembali / Hapus (C)">C</button>
+              <button type="button" class="btn-navi" id="btnNavi" title="Pilih / OK (Enter)">OK</button>
+              <div class="arrow-rocker">
+                <button type="button" class="btn-arrow" id="btnUp" aria-label="Atas">▲</button>
+                <button type="button" class="btn-arrow" id="btnDown" aria-label="Bawah">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="keypad" id="keypad">
+            <button type="button" class="key-btn" data-key="1"><span class="key-num">1</span><span class="key-sub">o_o</span></button>
+            <button type="button" class="key-btn" data-key="2"><span class="key-num">2</span><span class="key-sub">ABC</span></button>
+            <button type="button" class="key-btn" data-key="3"><span class="key-num">3</span><span class="key-sub">DEF</span></button>
+            <button type="button" class="key-btn" data-key="4"><span class="key-num">4</span><span class="key-sub">GHI</span></button>
+            <button type="button" class="key-btn" data-key="5"><span class="key-num">5</span><span class="key-sub">JKL</span></button>
+            <button type="button" class="key-btn" data-key="6"><span class="key-num">6</span><span class="key-sub">MNO</span></button>
+            <button type="button" class="key-btn" data-key="7"><span class="key-num">7</span><span class="key-sub">PQRS</span></button>
+            <button type="button" class="key-btn" data-key="8"><span class="key-num">8</span><span class="key-sub">TUV</span></button>
+            <button type="button" class="key-btn" data-key="9"><span class="key-num">9</span><span class="key-sub">WXYZ</span></button>
+            <button type="button" class="key-btn" data-key="*"><span class="key-num">*</span><span class="key-sub">+</span></button>
+            <button type="button" class="key-btn" data-key="0"><span class="key-num">0</span><span class="key-sub">⎵</span></button>
+            <button type="button" class="key-btn" data-key="#"><span class="key-num">#</span><span class="key-sub">⇧</span></button>
+          </div>
+
+          <div class="mic-slit" aria-hidden="true"></div>
+        </div>
+
+        <button type="button" class="sticky-note" id="stickyNote" title="Klik untuk memperbesar catatan">
+          PIN rahasia:<br />
+          tgl jadian kita<br />
+          <span class="sticky-pin-code">1402</span> 💛
+        </button>
+      </section>
+
+      <footer class="bottom-hint">
+        <div class="hint-text" id="hintText">tekan tombol biru OK untuk membuka 4 pesan baru...</div>
+        <div class="brand-footer">GIFTKUY 3310 • RETRO EDITION</div>
+      </footer>
+
+      <div class="note-modal" id="noteModal" role="dialog" aria-modal="true" aria-label="Catatan PIN">
+        <div class="note-card">
+          <div>"Jangan lupa ya, PIN buat buka pesan terakhir itu tanggal jadian kita: <strong>1402</strong> 💛"</div>
+          <button type="button" class="note-close-btn" id="closeNoteModal">TARUH KEMBALI</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. FIXED LAYOUT SCALER (Zoom-in / Zoom-out & Viewport-Locked Stage)
+         Memastikan ukuran fisik komponen, teks, dan layout tetap konstan saat
+         browser di-zoom in/out maupun saat ukuran layar berubah.
+         ===================================================================== */
+      const DESIGN_W = 520;
+      const DESIGN_H = 860;
+      const stageEl = document.getElementById("stage");
+
+      function updateStageScale() {
+        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+        stageEl.style.transform = "scale(" + scale.toFixed(6) + ")";
+      }
+
+      updateStageScale();
+      window.addEventListener("resize", updateStageScale);
+      window.addEventListener("orientationchange", updateStageScale);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", updateStageScale);
+      }
+
+      /* =====================================================================
+         2. RETRO SOUND ENGINE (Pure Web Audio API - Tanpa file audio eksternal)
+         ===================================================================== */
+      const sound = {
+        enabled: true,
+        ctx: null,
+        melodyTimer: null,
+        melodyPlaying: false,
+
+        ensureCtx() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(function () {});
+          }
+          return this.ctx;
+        },
+
+        playTone(freq, duration, type, volume, delay) {
+          if (!this.enabled) return;
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          const start = ctx.currentTime + (delay || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || "square";
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(volume || 0.045, start);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + duration + 0.01);
+        },
+
+        keyBeep(key) {
+          const map = {
+            "1": 697, "2": 770, "3": 852,
+            "4": 740, "5": 810, "6": 890,
+            "7": 780, "8": 860, "9": 941,
+            "*": 660, "0": 720, "#": 980,
+            "ok": 1046, "c": 523, "nav": 880
+          };
+          this.playTone(map[key] || 840, 0.065, "square", 0.038);
+        },
+
+        smsAlert() {
+          // Klasik pola beep-beep... beep-beep
+          this.playTone(1568, 0.07, "square", 0.04, 0.0);
+          this.playTone(1568, 0.07, "square", 0.04, 0.11);
+          this.playTone(1568, 0.07, "square", 0.04, 0.34);
+          this.playTone(1568, 0.07, "square", 0.04, 0.45);
+        },
+
+        unlockChime() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => this.playTone(f, 0.11, "square", 0.045, i * 0.085));
+        },
+
+        errorBuzz() {
+          this.playTone(220, 0.12, "sawtooth", 0.05, 0);
+          this.playTone(185, 0.16, "sawtooth", 0.05, 0.13);
+        },
+
+        stopMelody() {
+          if (this.melodyTimer) {
+            clearTimeout(this.melodyTimer);
+            this.melodyTimer = null;
+          }
+          this.melodyPlaying = false;
+        },
+
+        toggleMelody(onStateChange) {
+          if (this.melodyPlaying) {
+            this.stopMelody();
+            if (onStateChange) onStateChange(false);
+            return;
+          }
+          this.melodyPlaying = true;
+          if (onStateChange) onStateChange(true);
+
+          // Melodi ringtone nostalgia manis (monophonic)
+          const seq = [
+            [659, 0.22], [784, 0.22], [880, 0.36], [784, 0.22],
+            [659, 0.22], [587, 0.22], [523, 0.42], [0, 0.14],
+            [587, 0.22], [659, 0.22], [784, 0.36], [659, 0.22],
+            [587, 0.22], [523, 0.48], [0, 0.20]
+          ];
+          let idx = 0;
+          const step = () => {
+            if (!this.melodyPlaying) return;
+            const item = seq[idx];
+            if (item[0] > 0) {
+              this.playTone(item[0], item[1] * 0.85, "square", 0.036);
+            }
+            idx = (idx + 1) % seq.length;
+            this.melodyTimer = setTimeout(step, item[1] * 1000);
+          };
+          step();
+        }
+      };
+
+      /* =====================================================================
+         3. DATA PESAN SMS & STATE APLIKASI
+         ===================================================================== */
+      const SECRET_PIN = "1402";
+
+      const messages = [
+        {
+          id: "sms-1",
+          sender: "Aku",
+          title: "Masih inget ini?",
+          time: "14/02 20:11",
+          locked: false,
+          read: false,
+          hasMelody: false,
+          pages: [
+            "Haii...\nCuma mau ngingetin,\ndulu kita kenalan\ncuma gara-gara hujan\ndan payung pinjeman :)",
+            "Eh ternyata sampai\nsekarang, kamu masih\njadi tempat pulang\npaling nyaman buatku."
+          ]
+        },
+        {
+          id: "sms-2",
+          sender: "Aku",
+          title: "Hal kecil ttg kamu",
+          time: "14/02 21:05",
+          locked: false,
+          read: false,
+          hasMelody: false,
+          pages: [
+            "Aku suka banget tiap\nkamu cerita panjang\nlebar soal harimu,\napalagi pas ketawa.",
+            "Jangan pernah ngerasa\nceritamu gak penting\nya. Aku selalu suka\ndengerin semuanya :)"
+          ]
+        },
+        {
+          id: "sms-3",
+          sender: "Aku",
+          title: "Lagu kita ♫",
+          time: "14/02 21:48",
+          locked: false,
+          read: false,
+          hasMelody: true,
+          pages: [
+            "Tekan OK buat putar\nnada dering kecil ini.\n\nTiap denger melodi\nini, inget aku ya ♫"
+          ]
+        },
+        {
+          id: "sms-4",
+          sender: "Rahasia",
+          title: "Pesan Rahasia",
+          time: "14/02 23:59",
+          locked: true,
+          read: false,
+          hasMelody: false,
+          pages: [
+            "Makasih ya sudah\nbertahan & tumbuh\nbareng sejauh ini.\nKamu hebat banget!",
+            "Semoga di semua hari\nyang bakal datang,\nkita tetap saling jaga\ndan tetap bersama <3"
+          ]
+        }
+      ];
+
+      const state = {
+        screen: "standby", // standby | inbox | message | pin | calling
+        selectedIndex: 0,
+        activeMsgIndex: 0,
+        pageIndex: 0,
+        pinInput: "",
+        pinError: false,
+        dialNumber: "",
+        backlightTimer: null
+      };
+
+      /* =====================================================================
+         4. DOM REFERENCES & HELPERS
+         ===================================================================== */
+      const lcdScreen = document.getElementById("lcdScreen");
+      const lcdBody = document.getElementById("lcdBody");
+      const lcdSoftkey = document.getElementById("lcdSoftkey");
+      const phoneBody = document.getElementById("phoneBody");
+      const hintText = document.getElementById("hintText");
+      const headerKicker = document.getElementById("headerKicker");
+      const soundToggle = document.getElementById("soundToggle");
+      const soundLabel = document.getElementById("soundLabel");
+      const stickyNote = document.getElementById("stickyNote");
+      const noteModal = document.getElementById("noteModal");
+      const closeNoteModal = document.getElementById("closeNoteModal");
+
+      function flashBacklight() {
+        lcdScreen.classList.add("backlight");
+        if (state.backlightTimer) clearTimeout(state.backlightTimer);
+        state.backlightTimer = setTimeout(function () {
+          if (state.screen === "standby" && !state.dialNumber) {
+            lcdScreen.classList.remove("backlight");
+          }
+        }, 6500);
+      }
+
+      function triggerVibrate() {
+        phoneBody.classList.remove("vibrating");
+        void phoneBody.offsetWidth;
+        phoneBody.classList.add("vibrating");
+      }
+
+      function triggerErrorShake() {
+        phoneBody.classList.remove("shake-error");
+        void phoneBody.offsetWidth;
+        phoneBody.classList.add("shake-error");
+      }
+
+      function getUnreadCount() {
+        return messages.filter(function (m) { return !m.read; }).length;
+      }
+
+      function getClockString() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        return hh + ":" + mm;
+      }
+
+      function updateHeaderAndHint() {
+        const unread = getUnreadCount();
+        headerKicker.textContent = unread > 0
+          ? unread + " PESAN BELUM DIBACA"
+          : "SEMUA PESAN SUDAH DIBACA ✓";
+
+        if (state.screen === "standby") {
+          hintText.textContent = state.dialNumber
+            ? "tekan OK untuk memanggil, atau C untuk menghapus"
+            : "tekan tombol biru OK untuk membuka kotak masuk...";
+        } else if (state.screen === "inbox") {
+          hintText.textContent = "pakai ▲ / ▼ untuk memilih pesan, lalu tekan OK";
+        } else if (state.screen === "message") {
+          const msg = messages[state.activeMsgIndex];
+          if (msg.hasMelody) {
+            hintText.textContent = sound.melodyPlaying
+              ? "melodi diputar — tekan OK untuk berhenti, C untuk kembali"
+              : "tekan OK untuk memutar nada dering, C untuk kembali";
+          } else if (state.pageIndex < msg.pages.length - 1) {
+            hintText.textContent = "tekan OK atau ▼ untuk lanjut halaman berikutnya";
+          } else {
+            hintText.textContent = "tekan C atau OK untuk kembali ke kotak masuk";
+          }
+        } else if (state.screen === "pin") {
+          hintText.textContent = "ketik 4 digit PIN di keypad (cek catatan kuning di samping HP)";
+        } else if (state.screen === "calling") {
+          hintText.textContent = "tekan C untuk menutup panggilan";
+        }
+      }
+
+      /* =====================================================================
+         5. LCD RENDERER
+         ===================================================================== */
+      function render() {
+        updateHeaderAndHint();
+
+        if (state.screen === "standby") {
+          const unread = getUnreadCount();
+          if (state.dialNumber) {
+            lcdBody.innerHTML =
+              '<div class="standby-view">' +
+              '<div class="standby-date">NOMOR TUJUAN</div>' +
+              '<div class="dial-preview">' + state.dialNumber + '</div>' +
+              '</div>';
+            lcdSoftkey.innerHTML =
+              '<span class="softkey-action" data-action="back">Hapus</span>' +
+              '<span class="softkey-action primary" data-action="ok">Panggil</span>';
+          } else {
+            const alertLabel = unread > 0 ? unread + " Pesan Baru" : "Kotak Masuk";
+            lcdBody.innerHTML =
+              '<div class="standby-view">' +
+              '<div class="standby-clock">' + getClockString() + '</div>' +
+              '<div class="standby-date">14 Feb • Kenangan</div>' +
+              '<div class="standby-alert' + (unread > 0 ? ' pulse' : '') + '" data-action="ok">' +
+              '<span>✉</span><span>' + alertLabel + '</span>' +
+              '</div>' +
+              '</div>';
+            lcdSoftkey.innerHTML =
+              '<span class="softkey-action" data-action="note">Catatan</span>' +
+              '<span class="softkey-action primary" data-action="ok">Baca</span>';
+          }
+        } else if (state.screen === "inbox") {
+          let rows = "";
+          messages.forEach(function (m, i) {
+            const sel = i === state.selectedIndex ? " selected" : "";
+            const icon = m.locked ? "🔒" : (m.read ? "○" : "●");
+            rows +=
+              '<div class="inbox-item' + sel + '" data-msg-index="' + i + '">' +
+              '<span class="inbox-icon">' + icon + '</span>' +
+              '<span class="inbox-title">' + m.title + '</span>' +
+              '</div>';
+          });
+          lcdBody.innerHTML =
+            '<div class="inbox-header"><span>KOTAK MASUK</span><span>' + (state.selectedIndex + 1) + '/' + messages.length + '</span></div>' +
+            '<div class="inbox-list">' + rows + '</div>';
+          lcdSoftkey.innerHTML =
+            '<span class="softkey-action" data-action="back">Kembali</span>' +
+            '<span class="softkey-action primary" data-action="ok">Buka</span>';
+        } else if (state.screen === "message") {
+          const msg = messages[state.activeMsgIndex];
+          const text = msg.pages[state.pageIndex];
+          const isLastPage = state.pageIndex >= msg.pages.length - 1;
+
+          let extraBar = "";
+          if (msg.hasMelody) {
+            const statusTxt = sound.melodyPlaying ? "Sedang diputar..." : "Tekan OK: Putar";
+            extraBar =
+              '<div class="msg-music-bar" data-action="ok">' +
+              '<span>' + statusTxt + '</span>' +
+              '<span class="music-notes' + (sound.melodyPlaying ? ' playing' : '') + '">♫ ♪</span>' +
+              '</div>';
+          }
+
+          lcdBody.innerHTML =
+            '<div class="msg-meta">' +
+            '<span>Dari: ' + msg.sender + '</span>' +
+            '<span>' + (state.pageIndex + 1) + '/' + msg.pages.length + '</span>' +
+            '</div>' +
+            '<div class="msg-text">' + text + '</div>' +
+            extraBar;
+
+          let rightLabel = "Selesai";
+          if (msg.hasMelody) {
+            rightLabel = sound.melodyPlaying ? "Stop" : "Putar";
+          } else if (!isLastPage) {
+            rightLabel = "Lanjut";
+          }
+
+          lcdSoftkey.innerHTML =
+            '<span class="softkey-action" data-action="back">Kembali</span>' +
+            '<span class="softkey-action primary" data-action="ok">' + rightLabel + '</span>';
+        } else if (state.screen === "pin") {
+          let slots = "";
+          for (let i = 0; i < 4; i++) {
+            const ch = state.pinInput[i] ? "*" : "";
+            slots += '<div class="pin-slot' + (ch ? ' filled' : '') + '">' + ch + '</div>';
+          }
+          const hintMsg = state.pinError
+            ? "PIN salah! Cek sticky note"
+            : "Ketik 4 angka di keypad";
+          lcdBody.innerHTML =
+            '<div class="pin-view">' +
+            '<div class="pin-title">🔒 PESAN RAHASIA</div>' +
+            '<div class="pin-slots">' + slots + '</div>' +
+            '<div class="pin-hint">' + hintMsg + '</div>' +
+            '</div>';
+          lcdSoftkey.innerHTML =
+            '<span class="softkey-action" data-action="back">' + (state.pinInput.length ? 'Hapus' : 'Batal') + '</span>' +
+            '<span class="softkey-action primary" data-action="ok">Buka</span>';
+        } else if (state.screen === "calling") {
+          const isSpecial = state.dialNumber === SECRET_PIN;
+          lcdBody.innerHTML =
+            '<div class="center-status">' +
+            '<div class="pixel-heart">' + (isSpecial ? '♥' : '☎') + '</div>' +
+            '<div>' + (isSpecial ? 'Memanggil Aku...' : 'Memanggil ' + state.dialNumber) + '</div>' +
+            '<div style="font-size:14px;opacity:0.8">' + (isSpecial ? 'Selalu ada buat kamu :)' : 'Nomor sedang kangen') + '</div>' +
+            '</div>';
+          lcdSoftkey.innerHTML =
+            '<span class="softkey-action primary" data-action="back">Tutup</span>' +
+            '<span></span>';
+        }
+      }
+
+      /* =====================================================================
+         6. INTERACTION HANDLERS
+         ===================================================================== */
+      function openMessage(index) {
+        const msg = messages[index];
+        state.activeMsgIndex = index;
+        state.pageIndex = 0;
+
+        if (msg.locked) {
+          state.screen = "pin";
+          state.pinInput = "";
+          state.pinError = false;
+        } else {
+          msg.read = true;
+          state.screen = "message";
+        }
+        render();
+      }
+
+      function verifyPin() {
+        if (state.pinInput === SECRET_PIN) {
+          const msg = messages[state.activeMsgIndex];
+          msg.locked = false;
+          msg.read = true;
+          state.pinError = false;
+          state.screen = "message";
+          state.pageIndex = 0;
+          sound.unlockChime();
+          triggerVibrate();
+        } else {
+          state.pinError = true;
+          state.pinInput = "";
+          sound.errorBuzz();
+          triggerErrorShake();
+        }
+        render();
+      }
+
+      function handleOk() {
+        flashBacklight();
+        sound.keyBeep("ok");
+
+        if (state.screen === "standby") {
+          if (state.dialNumber) {
+            state.screen = "calling";
+            sound.unlockChime();
+            render();
+            return;
+          }
+          state.screen = "inbox";
+          render();
+          return;
+        }
+
+        if (state.screen === "inbox") {
+          openMessage(state.selectedIndex);
+          return;
+        }
+
+        if (state.screen === "message") {
+          const msg = messages[state.activeMsgIndex];
+          if (msg.hasMelody) {
+            sound.toggleMelody(function () {
+              render();
+            });
+            return;
+          }
+          if (state.pageIndex < msg.pages.length - 1) {
+            state.pageIndex += 1;
+            render();
+          } else {
+            state.screen = "inbox";
+            render();
+          }
+          return;
+        }
+
+        if (state.screen === "pin") {
+          if (state.pinInput.length === 4) {
+            verifyPin();
+          } else {
+            sound.errorBuzz();
+            triggerErrorShake();
+          }
+        }
+      }
+
+      function handleClear() {
+        flashBacklight();
+        sound.keyBeep("c");
+        sound.stopMelody();
+
+        if (state.screen === "standby") {
+          if (state.dialNumber.length > 0) {
+            state.dialNumber = state.dialNumber.slice(0, -1);
+            render();
+          }
+          return;
+        }
+
+        if (state.screen === "pin") {
+          if (state.pinInput.length > 0) {
+            state.pinInput = state.pinInput.slice(0, -1);
+            state.pinError = false;
+            render();
+          } else {
+            state.screen = "inbox";
+            render();
+          }
+          return;
+        }
+
+        if (state.screen === "message") {
+          state.screen = "inbox";
+          render();
+          return;
+        }
+
+        if (state.screen === "inbox" || state.screen === "calling") {
+          state.dialNumber = "";
+          state.screen = "standby";
+          render();
+        }
+      }
+
+      function handleArrow(dir) {
+        flashBacklight();
+        sound.keyBeep("nav");
+
+        if (state.screen === "inbox") {
+          state.selectedIndex = (state.selectedIndex + dir + messages.length) % messages.length;
+          render();
+          return;
+        }
+
+        if (state.screen === "message") {
+          const msg = messages[state.activeMsgIndex];
+          const next = state.pageIndex + dir;
+          if (next >= 0 && next < msg.pages.length) {
+            state.pageIndex = next;
+            render();
+          }
+          return;
+        }
+
+        if (state.screen === "standby" && !state.dialNumber) {
+          state.screen = "inbox";
+          render();
+        }
+      }
+
+      function handleDigit(key) {
+        flashBacklight();
+        sound.keyBeep(key);
+
+        if (state.screen === "pin") {
+          if (/^[0-9]$/.test(key) && state.pinInput.length < 4) {
+            state.pinInput += key;
+            state.pinError = false;
+            render();
+            if (state.pinInput.length === 4) {
+              setTimeout(verifyPin, 220);
+            }
+          }
+          return;
+        }
+
+        if (state.screen === "standby") {
+          if (state.dialNumber.length < 11) {
+            state.dialNumber += key;
+            render();
+          }
+          return;
+        }
+
+        if (state.screen === "inbox") {
+          const num = parseInt(key, 10);
+          if (num >= 1 && num <= messages.length) {
+            state.selectedIndex = num - 1;
+            openMessage(num - 1);
+          }
+        }
+      }
+
+      /* =====================================================================
+         7. EVENT LISTENERS (Buttons, LCD Click Delegation, Keyboard)
+         ===================================================================== */
+      document.getElementById("btnNavi").addEventListener("click", handleOk);
+      document.getElementById("btnClear").addEventListener("click", handleClear);
+      document.getElementById("btnUp").addEventListener("click", function () { handleArrow(-1); });
+      document.getElementById("btnDown").addEventListener("click", function () { handleArrow(1); });
+
+      document.getElementById("keypad").addEventListener("click", function (e) {
+        const btn = e.target.closest(".key-btn");
+        if (!btn) return;
+        handleDigit(btn.getAttribute("data-key"));
+      });
+
+      // Allow clicking directly on LCD items & softkeys for smooth UX
+      lcdScreen.addEventListener("click", function (e) {
+        const msgRow = e.target.closest("[data-msg-index]");
+        if (msgRow && state.screen === "inbox") {
+          const idx = parseInt(msgRow.getAttribute("data-msg-index"), 10);
+          sound.keyBeep("ok");
+          state.selectedIndex = idx;
+          openMessage(idx);
+          return;
+        }
+
+        const actionEl = e.target.closest("[data-action]");
+        if (actionEl) {
+          const act = actionEl.getAttribute("data-action");
+          if (act === "ok") handleOk();
+          else if (act === "back") handleClear();
+          else if (act === "note") noteModal.classList.add("open");
+        }
+      });
+
+      soundToggle.addEventListener("click", function () {
+        sound.enabled = !sound.enabled;
+        if (!sound.enabled) {
+          sound.stopMelody();
+          soundToggle.classList.add("muted");
+          soundToggle.setAttribute("aria-pressed", "false");
+          soundLabel.textContent = "SUARA MATI";
+        } else {
+          soundToggle.classList.remove("muted");
+          soundToggle.setAttribute("aria-pressed", "true");
+          soundLabel.textContent = "SUARA AKTIF";
+          sound.keyBeep("ok");
+        }
+        render();
+      });
+
+      stickyNote.addEventListener("click", function () {
+        noteModal.classList.add("open");
+      });
+
+      closeNoteModal.addEventListener("click", function () {
+        noteModal.classList.remove("open");
+      });
+
+      noteModal.addEventListener("click", function (e) {
+        if (e.target === noteModal) {
+          noteModal.classList.remove("open");
+        }
+      });
+
+      // Physical Keyboard Support
+      window.addEventListener("keydown", function (e) {
+        if (noteModal.classList.contains("open")) {
+          if (e.key === "Escape" || e.key === "Enter") {
+            noteModal.classList.remove("open");
+          }
+          return;
+        }
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleOk();
+        } else if (e.key === "Backspace" || e.key === "Escape") {
+          e.preventDefault();
+          handleClear();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          handleArrow(-1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          handleArrow(1);
+        } else if (/^[0-9*#]$/.test(e.key)) {
+          handleDigit(e.key);
+        }
+      });
+
+      // Initial render + subtle incoming SMS vibration
+      render();
+      setTimeout(function () {
+        triggerVibrate();
+      }, 450);
+    })();
+  </script>
+</body>
+</html>
