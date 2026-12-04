@@ -18,3 +18,37 @@ test('HTML metadata and self-hosted fonts are configured without Google Fonts CD
     );
   }
 });
+
+test('Messages data helpers sanitize PIN, build 4 messages, and split secret pages', async () => {
+  const { DEFAULT_CONFIG, DEFAULT_MESSAGES, sanitizePin, splitMessagePages, buildMessages } =
+    await import('../src/data/messages.ts');
+
+  assert.equal(DEFAULT_CONFIG.secretPin, '1402');
+  assert.equal(DEFAULT_MESSAGES.length, 4);
+  assert.equal(sanitizePin('14ab', '1402'), '1402');
+  assert.equal(sanitizePin('123', '1402'), '1402');
+  assert.equal(sanitizePin('2508', '1402'), '2508');
+  assert.deepEqual(splitMessagePages('Halaman 1\n\nHalaman 2\n\n'), ['Halaman 1', 'Halaman 2']);
+
+  const customConfig = {
+    ...DEFAULT_CONFIG,
+    sender: 'Kamu',
+    secretPin: '2508',
+    secretMessageBody: 'Pesan baru 1\n\nPesan baru 2',
+  };
+  const rebuilt = buildMessages(customConfig);
+  assert.equal(rebuilt.length, 4);
+  assert.equal(rebuilt[0].sender, 'Kamu');
+  assert.equal(rebuilt[3].locked, true);
+  assert.equal(rebuilt[3].read, false);
+  assert.deepEqual(rebuilt[3].pages, ['Pesan baru 1', 'Pesan baru 2']);
+});
+
+test('Sound engine handles muted melody and timer cleanup safely', async () => {
+  const { startMelody, stopMelody, isMelodyPlaying } = await import('../src/audio/soundEffects.ts');
+
+  assert.equal(startMelody(false), false);
+  assert.equal(isMelodyPlaying(), false);
+  stopMelody();
+  assert.equal(isMelodyPlaying(), false);
+});
