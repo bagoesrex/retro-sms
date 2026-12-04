@@ -90,4 +90,27 @@ test('Phone hardware and LCD components use semantic buttons, memo, and hoisted 
   assert.ok(lcdSrc.includes('Memanggil ${sender}...'), 'LcdScreen calling view must use dynamic sender');
 });
 
+test('NoteModal, EditorModal, Toast, and BrandFooter satisfy accessibility and form contracts', () => {
+  const noteSrc = fs.readFileSync(path.resolve('src/components/NoteModal.tsx'), 'utf8');
+  assert.ok(noteSrc.includes('ModalBackdrop'), 'NoteModal must wrap content in ModalBackdrop');
+  assert.ok(noteSrc.includes('{secretPin}'), 'NoteModal must render dynamic secretPin');
+
+  const editorSrc = fs.readFileSync(path.resolve('src/components/EditorModal.tsx'), 'utf8');
+  assert.ok(editorSrc.includes('ModalBackdrop'), 'EditorModal must wrap content in ModalBackdrop');
+  for (const fieldName of ['recipient', 'sender', 'secretPin', 'stickyNoteLabel', 'secretMessageBody']) {
+    assert.ok(editorSrc.includes(`name="${fieldName}"`), `EditorModal must declare name="${fieldName}"`);
+  }
+  assert.ok(editorSrc.includes('autoComplete="off"'), 'EditorModal inputs must declare autoComplete="off"');
+  assert.ok(editorSrc.includes('pattern="\\d{4}"') && editorSrc.includes('maxLength={4}'), 'secretPin must enforce 4 digits');
+  assert.ok(editorSrc.includes('sanitizePin('), 'EditorModal must sanitize PIN before save');
+
+  const brandSrc = fs.readFileSync(path.resolve('src/components/BrandFooter.tsx'), 'utf8');
+  assert.ok(brandSrc.includes('MADE WITH GIFTKUY.ID'), 'BrandFooter must render GiftKuy tag');
+  assert.ok(brandSrc.includes('Coba Kustomisasi Demo'), 'BrandFooter must render CTA button');
+
+  const toastSrc = fs.readFileSync(path.resolve('src/components/Toast.tsx'), 'utf8');
+  assert.ok(toastSrc.includes('role="status"'), 'Toast must declare role="status"');
+});
+
+
 
