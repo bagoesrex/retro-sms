@@ -29,8 +29,8 @@ const DevEditorModal = import.meta.env.DEV
   ? lazy(() => import('./components/EditorModal.tsx').then((m) => ({ default: m.EditorModal })))
   : null;
 
-const DESIGN_W = 520;
-const DESIGN_H = 860;
+const PHONE_FIT_W = 424;
+const PHONE_FIT_H = 646;
 
 export default function App() {
   const [config, setConfig] = useState<GiftConfig>(DEFAULT_CONFIG);
@@ -50,7 +50,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [deviceTime, setDeviceTime] = useState<DeviceDateTime>(() => formatDeviceDateTime());
 
-  const stageRef = useRef<HTMLElement>(null);
+  const phoneStageRef = useRef<HTMLDivElement>(null);
+  const phoneSceneRef = useRef<HTMLDivElement>(null);
   const backlightTimerRef = useRef<number | null>(null);
   const motionTimerRef = useRef<number | null>(null);
   const pinTimerRef = useRef<number | null>(null);
@@ -104,26 +105,33 @@ export default function App() {
     }, 6500);
   }, []);
 
-  // Fixed-layout viewport scaler (520x860)
+  // Scale only .phone-scene to fit the flexible middle stage while keeping top-bar pinned at top
   useEffect(() => {
-    const updateStageScale = () => {
-      const stageEl = stageRef.current;
-      if (!stageEl) return;
-      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      const scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
-      stageEl.style.transform = `scale(${scale.toFixed(6)})`;
+    const stageContainer = phoneStageRef.current;
+    const phoneScene = phoneSceneRef.current;
+    if (!stageContainer || !phoneScene) return;
+
+    const updatePhoneScale = () => {
+      const availW = stageContainer.clientWidth;
+      const availH = stageContainer.clientHeight;
+      if (availW <= 0 || availH <= 0) return;
+      const scale = Math.max(0.25, Math.min(availW / PHONE_FIT_W, availH / PHONE_FIT_H));
+      phoneScene.style.transform = `scale(${scale.toFixed(6)})`;
     };
 
-    updateStageScale();
-    window.addEventListener('resize', updateStageScale, { passive: true });
-    window.addEventListener('orientationchange', updateStageScale, { passive: true });
-    window.visualViewport?.addEventListener('resize', updateStageScale, { passive: true });
+    updatePhoneScale();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePhoneScale) : null;
+    observer?.observe(stageContainer);
+    window.addEventListener('resize', updatePhoneScale, { passive: true });
+    window.addEventListener('orientationchange', updatePhoneScale, { passive: true });
+    window.visualViewport?.addEventListener('resize', updatePhoneScale, { passive: true });
 
     return () => {
-      window.removeEventListener('resize', updateStageScale);
-      window.removeEventListener('orientationchange', updateStageScale);
-      window.visualViewport?.removeEventListener('resize', updateStageScale);
+      observer?.disconnect();
+      window.removeEventListener('resize', updatePhoneScale);
+      window.removeEventListener('orientationchange', updatePhoneScale);
+      window.visualViewport?.removeEventListener('resize', updatePhoneScale);
     };
   }, []);
 
@@ -558,7 +566,7 @@ export default function App() {
   return (
     <>
       <div id="viewport-lock">
-        <main id="stage" ref={stageRef} aria-label="HP Jadul SMS Giftkuy">
+        <main id="stage" aria-label="HP Jadul SMS Giftkuy">
           <div className="ambient-beam" aria-hidden="true" />
 
           <TopBar
@@ -569,51 +577,53 @@ export default function App() {
             onOpenEditor={DevEditorModal ? handleOpenEditor : undefined}
           />
 
-          <section className="phone-scene">
-            <div className="phone-shadow" aria-hidden="true" />
+          <div className="phone-stage" ref={phoneStageRef}>
+            <section className="phone-scene" ref={phoneSceneRef}>
+              <div className="phone-shadow" aria-hidden="true" />
 
-            <PhoneBody phoneMotion={phoneMotion}>
-              <div className="faceplate">
-                <div className="brand-plate">GIFTKUY</div>
+              <PhoneBody phoneMotion={phoneMotion}>
+                <div className="faceplate">
+                  <div className="brand-plate">GIFTKUY</div>
 
-                <LcdScreen
-                  screen={screen}
-                  isBacklit={isBacklit}
-                  clock={deviceTime.clock}
-                  dateLabel={deviceTime.dateLabel}
-                  sender={config.sender}
-                  secretPin={config.secretPin}
-                  dialNumber={dialNumber}
-                  messages={messages}
-                  selectedIndex={selectedIndex}
-                  activeMsgIndex={activeMsgIndex}
-                  pageIndex={pageIndex}
-                  pinInput={pinInput}
-                  pinError={pinError}
-                  melodyPlaying={melodyPlaying}
-                  onOk={handleOk}
-                  onBack={handleClear}
-                  onOpenNote={handleOpenNote}
-                  onSelectMessage={handleSelectMessage}
-                />
+                  <LcdScreen
+                    screen={screen}
+                    isBacklit={isBacklit}
+                    clock={deviceTime.clock}
+                    dateLabel={deviceTime.dateLabel}
+                    sender={config.sender}
+                    secretPin={config.secretPin}
+                    dialNumber={dialNumber}
+                    messages={messages}
+                    selectedIndex={selectedIndex}
+                    activeMsgIndex={activeMsgIndex}
+                    pageIndex={pageIndex}
+                    pinInput={pinInput}
+                    pinError={pinError}
+                    melodyPlaying={melodyPlaying}
+                    onOk={handleOk}
+                    onBack={handleClear}
+                    onOpenNote={handleOpenNote}
+                    onSelectMessage={handleSelectMessage}
+                  />
 
-                <NavCluster
-                  onClear={handleClear}
-                  onOk={handleOk}
-                  onUp={handleUp}
-                  onDown={handleDown}
-                />
-              </div>
+                  <NavCluster
+                    onClear={handleClear}
+                    onOk={handleOk}
+                    onUp={handleUp}
+                    onDown={handleDown}
+                  />
+                </div>
 
-              <Keypad onKeyPress={handleDigit} />
-            </PhoneBody>
+                <Keypad onKeyPress={handleDigit} />
+              </PhoneBody>
 
-            <StickyNote
-              label={config.stickyNoteLabel}
-              secretPin={config.secretPin}
-              onClick={handleOpenNote}
-            />
-          </section>
+              <StickyNote
+                label={config.stickyNoteLabel}
+                secretPin={config.secretPin}
+                onClick={handleOpenNote}
+              />
+            </section>
+          </div>
 
           <BottomHint hintText={hintText} />
         </main>

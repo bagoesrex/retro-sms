@@ -82,30 +82,29 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-/* Fixed-layout viewport lock: stage keeps exact proportions across zoom & resize */
+/* Full-viewport flex shell: top-bar stays pinned at top while phone scales in middle */
 #viewport-lock {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
-  align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
 #stage {
   position: relative;
-  width: 520px;
-  height: 860px;
-  flex-shrink: 0;
-  transform-origin: center center;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 32px 28px 26px;
-  will-change: transform;
+  gap: clamp(18px, 3dvh, 32px);
+  padding: max(clamp(22px, 3.2dvh, 32px), calc(env(safe-area-inset-top) + 12px)) clamp(18px, 4.5vw, 28px) max(clamp(18px, 2.8dvh, 26px), calc(env(safe-area-inset-bottom) + 12px));
   user-select: none;
 }
 
@@ -140,16 +139,16 @@ textarea:focus-visible {
 }
 
 .header-kicker {
-  font-size: 11px;
+  font-size: clamp(9.5px, 2.4vw, 11px);
   font-weight: 700;
-  letter-spacing: 2.2px;
+  letter-spacing: clamp(1.2px, 0.4vw, 2.2px);
   text-transform: uppercase;
   color: #c9b9a6;
 }
 
 .header-dedication {
   font-family: "Caveat", cursive;
-  font-size: 28px;
+  font-size: clamp(23px, 5.5vw, 28px);
   line-height: 1;
   color: #f6ead9;
   overflow-wrap: anywhere;
@@ -167,10 +166,10 @@ textarea:focus-visible {
   border: 1px solid rgba(239, 233, 223, 0.22);
   background: rgba(255, 255, 255, 0.06);
   color: #e7ddd0;
-  font-size: 11px;
+  font-size: clamp(10px, 2.4vw, 11px);
   font-weight: 600;
-  letter-spacing: 1.1px;
-  padding: 8px 12px;
+  letter-spacing: clamp(0.6px, 0.25vw, 1.1px);
+  padding: 7px clamp(10px, 2.5vw, 12px);
   border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
@@ -193,10 +192,23 @@ textarea:focus-visible {
 }
 
 /* Phone Wrapper + Sticky Note */
-.phone-scene {
+.phone-stage {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-scene {
+  position: absolute;
   width: 340px;
   height: 646px;
+  flex-shrink: 0;
+  transform-origin: center center;
+  will-change: transform;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -856,9 +868,9 @@ textarea:focus-visible {
 /* Sticky Note (Tactile clue on phone corner) */
 .sticky-note {
   position: absolute;
-  right: -62px;
-  top: 205px;
-  width: 108px;
+  right: -38px;
+  top: 202px;
+  width: 98px;
   padding: 10px 10px 12px;
   border: none;
   text-align: center;
@@ -916,7 +928,7 @@ textarea:focus-visible {
 }
 
 .hint-text {
-  font-size: 13px;
+  font-size: clamp(11.5px, 3vw, 13px);
   color: #d6c9b8;
   letter-spacing: 0.2px;
   min-height: 20px;

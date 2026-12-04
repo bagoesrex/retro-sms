@@ -163,6 +163,18 @@ test('verifyPin clears pending pinTimerRef to prevent double-verification race o
   );
 });
 
+test('Phone scene scales dynamically inside flex stage without breakpoints so top-bar stays pinned at top', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('phoneStageRef') && appSrc.includes('phoneSceneRef'), 'App.tsx must separate stage container and scaled phone scene');
+  assert.ok(appSrc.includes('ResizeObserver'), 'App.tsx must observe phone-stage size changes');
+  assert.ok(!appSrc.includes('compact-stage'), 'App.tsx must not use breakpoint class toggles');
+
+  const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
+  assert.ok(css.includes('height: 100dvh;'), '#viewport-lock must use 100dvh for mobile browser bars');
+  assert.ok(css.includes('.phone-stage'), 'retro-sms.css must define flexible .phone-stage wrapper');
+  assert.ok(css.includes('env(safe-area-inset-top)'), '#stage must respect safe-area-inset-top');
+});
+
 test('Device clock formats local time/date and aligns updates to minute boundaries', async () => {
   const { formatDeviceDateTime, msUntilNextMinute } = await import('../src/clock.ts');
 
