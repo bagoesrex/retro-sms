@@ -52,3 +52,26 @@ test('Sound engine handles muted melody and timer cleanup safely', async () => {
   stopMelody();
   assert.equal(isMelodyPlaying(), false);
 });
+
+test('Stylesheet includes self-hosted fonts, touch-action, reduced-motion, and modal accessibility', () => {
+  const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
+  for (const fontFile of ['caveat-latin.woff2', 'silkscreen-latin.woff2', 'vt323-latin.woff2']) {
+    assert.ok(css.includes(`/fonts/${fontFile}`), `retro-sms.css must reference /fonts/${fontFile}`);
+  }
+  assert.ok(css.includes('touch-action: manipulation;'), 'touch-action: manipulation must be applied');
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'CSS must honor prefers-reduced-motion');
+  assert.ok(css.includes(':focus-visible'), 'Interactive controls must define :focus-visible');
+  assert.ok(css.includes('overscroll-behavior: contain;'), 'Modals must contain overscroll');
+  assert.ok(css.includes('overflow-wrap: anywhere;'), 'User-editable text containers must wrap anywhere');
+});
+
+test('ModalBackdrop implements Escape handling, Tab focus trap, and ref-stabilized close', () => {
+  const modalPath = path.resolve('src/components/ModalBackdrop.tsx');
+  assert.ok(fs.existsSync(modalPath), 'ModalBackdrop.tsx must exist');
+  const modalFile = fs.readFileSync(modalPath, 'utf8');
+  assert.ok(modalFile.includes('Escape'), 'ModalBackdrop must handle Escape');
+  assert.ok(modalFile.includes("'Tab'"), 'ModalBackdrop must trap Tab focus');
+  assert.ok(modalFile.includes('aria-modal="true"'), 'ModalBackdrop must declare aria-modal="true"');
+  assert.ok(modalFile.includes('onCloseRef'), 'ModalBackdrop must store onClose in a ref');
+});
+
