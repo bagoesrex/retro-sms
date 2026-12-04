@@ -22,5 +22,4 @@ export interface GiftConfig {
   stickyNoteLabel: string;
   stickyNoteModalText: string;
   secretMessageBody: string;
-  dateLabel: string;
 }

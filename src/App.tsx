@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import type { ActiveModal, GiftConfig, PhoneMotion, ScreenMode, SmsMessage } from './types.ts';
 import { DEFAULT_CONFIG, buildMessages } from './data/messages.ts';
+import { formatDeviceDateTime, msUntilNextMinute, type DeviceDateTime } from './clock.ts';
 import {
   warmupAudio,
   playKeyBeep,
@@ -31,13 +32,6 @@ const DevEditorModal = import.meta.env.DEV
 const DESIGN_W = 520;
 const DESIGN_H = 860;
 
-function formatClock(): string {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
 export default function App() {
   const [config, setConfig] = useState<GiftConfig>(DEFAULT_CONFIG);
   const [messages, setMessages] = useState<SmsMessage[]>(() => buildMessages(DEFAULT_CONFIG));
@@ -54,7 +48,7 @@ export default function App() {
   const [phoneMotion, setPhoneMotion] = useState<PhoneMotion>('idle');
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [clock, setClock] = useState<string>(() => formatClock());
+  const [deviceTime, setDeviceTime] = useState<DeviceDateTime>(() => formatDeviceDateTime());
 
   const stageRef = useRef<HTMLElement>(null);
   const backlightTimerRef = useRef<number | null>(null);
@@ -133,16 +127,12 @@ export default function App() {
     };
   }, []);
 
-  // Clock updater, initial vibration, passive audio warmup, and timer cleanup
+  // Initial vibration, passive audio warmup, and transient timer cleanup
   useEffect(() => {
     const handleFirstTouch = () => {
       warmupAudio();
     };
     window.addEventListener('pointerdown', handleFirstTouch, { once: true, passive: true });
-
-    const clockInterval = window.setInterval(() => {
-      setClock(formatClock());
-    }, 15000);
 
     const initVibrateTimer = window.setTimeout(() => {
       triggerMotion('vibrate', 760);
@@ -150,7 +140,6 @@ export default function App() {
 
     return () => {
       window.removeEventListener('pointerdown', handleFirstTouch);
-      clearInterval(clockInterval);
       clearTimeout(initVibrateTimer);
       stopMelody();
       if (backlightTimerRef.current !== null) clearTimeout(backlightTimerRef.current);
@@ -159,6 +148,48 @@ export default function App() {
       if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
     };
   }, [triggerMotion]);
+
+  // Minute-aligned device clock & date synced on visibility/focus changes
+  useEffect(() => {
+    let clockTimer: number | null = null;
+
+    const clearClockTimer = () => {
+      if (clockTimer !== null) {
+        clearTimeout(clockTimer);
+        clockTimer = null;
+      }
+    };
+
+    const syncAndSchedule = () => {
+      const now = new Date();
+      const next = formatDeviceDateTime(now);
+      setDeviceTime((prev) =>
+        prev.clock === next.clock && prev.dateLabel === next.dateLabel ? prev : next
+      );
+      clearClockTimer();
+      if (document.visibilityState === 'visible') {
+        clockTimer = window.setTimeout(syncAndSchedule, msUntilNextMinute(now));
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        clearClockTimer();
+      } else {
+        syncAndSchedule();
+      }
+    };
+
+    syncAndSchedule();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', syncAndSchedule);
+
+    return () => {
+      clearClockTimer();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', syncAndSchedule);
+    };
+  }, []);
 
   const openMessage = useCallback(
     (index: number) => {
@@ -548,8 +579,8 @@ export default function App() {
                 <LcdScreen
                   screen={screen}
                   isBacklit={isBacklit}
-                  clock={clock}
-                  dateLabel={config.dateLabel}
+                  clock={deviceTime.clock}
+                  dateLabel={deviceTime.dateLabel}
                   sender={config.sender}
                   secretPin={config.secretPin}
                   dialNumber={dialNumber}

@@ -163,3 +163,26 @@ test('verifyPin clears pending pinTimerRef to prevent double-verification race o
   );
 });
 
+test('Device clock formats local time/date and aligns updates to minute boundaries', async () => {
+  const { formatDeviceDateTime, msUntilNextMinute } = await import('../src/clock.ts');
+
+  const morning = formatDeviceDateTime(new Date(2026, 11, 5, 9, 5, 30));
+  assert.equal(morning.clock, '09:05');
+  assert.equal(morning.dateLabel, 'Sab, 5 Des 2026');
+
+  const midnight = formatDeviceDateTime(new Date(2026, 0, 1, 0, 0, 0));
+  assert.equal(midnight.clock, '00:00');
+  assert.equal(midnight.dateLabel, 'Kam, 1 Jan 2026');
+
+  assert.equal(msUntilNextMinute(new Date(2026, 11, 5, 9, 5, 45, 250)), 14800);
+  assert.equal(msUntilNextMinute(new Date(2026, 11, 5, 9, 5, 59, 990)), 60);
+});
+
+test('App.tsx syncs device clock/date on minute boundaries and visibility/focus changes', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('formatDeviceDateTime'), 'App.tsx must use formatDeviceDateTime');
+  assert.ok(appSrc.includes('msUntilNextMinute'), 'App.tsx must align clock timer to minute boundary');
+  assert.ok(appSrc.includes('visibilitychange'), 'App.tsx must sync clock on visibilitychange');
+  assert.ok(appSrc.includes('dateLabel={deviceTime.dateLabel}'), 'LcdScreen must receive live device dateLabel');
+});
+

@@ -8,7 +8,6 @@ export const DEFAULT_CONFIG: GiftConfig = {
   stickyNoteModalText: 'Jangan lupa ya, PIN buat buka pesan terakhir itu tanggal jadian kita:',
   secretMessageBody:
     'Makasih ya sudah\nbertahan & tumbuh\nbareng sejauh ini.\nKamu hebat banget!\n\nSemoga di semua hari\nyang bakal datang,\nkita tetap saling jaga\ndan tetap bersama <3',
-  dateLabel: '14 Feb • Kenangan',
 };
 
 export const DEFAULT_MESSAGES: readonly SmsMessage[] = [
