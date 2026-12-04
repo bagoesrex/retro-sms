@@ -112,5 +112,36 @@ test('NoteModal, EditorModal, Toast, and BrandFooter satisfy accessibility and f
   assert.ok(toastSrc.includes('role="status"'), 'Toast must declare role="status"');
 });
 
+test('App.tsx applies React best practices, DEV lazy loading, and modal keyboard guard', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('import.meta.env.DEV'), 'App.tsx must gate DEV components behind import.meta.env.DEV');
+  assert.ok(appSrc.includes('lazy('), 'App.tsx must lazy-load DEV components');
+  assert.ok(appSrc.includes('{ once: true, passive: true }'), 'Audio warmup listener must be passive');
+  assert.ok(appSrc.includes('if (state.activeModal !== null) return;'), 'Global keydown must skip phone actions while modal is open');
+  assert.ok(appSrc.includes('stopMelody()'), 'App.tsx must clean up melody on clear/mute/save');
+});
+
+test('Production build outputs exist, fonts copy cleanly, and DEV code is pruned', () => {
+  assert.ok(fs.existsSync(path.resolve('dist/index.html')), 'dist/index.html must exist');
+  for (const fontFile of ['caveat-latin.woff2', 'silkscreen-latin.woff2', 'vt323-latin.woff2']) {
+    assert.ok(fs.existsSync(path.resolve('dist/fonts', fontFile)), `dist/fonts/${fontFile} must exist`);
+  }
+
+  const assets = fs.readdirSync(path.resolve('dist/assets'));
+  const jsFile = assets.find((f) => f.endsWith('.js'));
+  const cssFile = assets.find((f) => f.endsWith('.css'));
+  assert.ok(jsFile, 'Production JS bundle must exist');
+  assert.ok(cssFile, 'Production CSS bundle must exist');
+
+  const jsPath = path.resolve('dist/assets', jsFile);
+  const jsSize = fs.statSync(jsPath).size;
+  assert.ok(jsSize < 300 * 1024, `JS bundle (${jsSize} bytes) must be under 300kB`);
+
+  const jsBundle = fs.readFileSync(jsPath, 'utf8');
+  assert.ok(!jsBundle.includes('Kustomisasi Demo'), 'Dev EditorModal must not be bundled in production');
+  assert.ok(!jsBundle.includes('MADE WITH GIFTKUY'), 'Dev BrandFooter must not be bundled in production');
+});
+
+
 
 

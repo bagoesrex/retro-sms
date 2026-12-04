@@ -1,0 +1,615 @@
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import type { ActiveModal, GiftConfig, PhoneMotion, ScreenMode, SmsMessage } from './types.ts';
+import { DEFAULT_CONFIG, buildMessages } from './data/messages.ts';
+import {
+  warmupAudio,
+  playKeyBeep,
+  playUnlockChime,
+  playErrorBuzz,
+  startMelody,
+  stopMelody,
+} from './audio/soundEffects.ts';
+
+import { TopBar } from './components/TopBar.tsx';
+import { PhoneBody } from './components/PhoneBody.tsx';
+import { LcdScreen } from './components/LcdScreen.tsx';
+import { NavCluster } from './components/NavCluster.tsx';
+import { Keypad } from './components/Keypad.tsx';
+import { StickyNote } from './components/StickyNote.tsx';
+import { BottomHint } from './components/BottomHint.tsx';
+import { NoteModal } from './components/NoteModal.tsx';
+import { Toast } from './components/Toast.tsx';
+
+const DevBrandFooter = import.meta.env.DEV
+  ? lazy(() => import('./components/BrandFooter.tsx').then((m) => ({ default: m.BrandFooter })))
+  : null;
+
+const DevEditorModal = import.meta.env.DEV
+  ? lazy(() => import('./components/EditorModal.tsx').then((m) => ({ default: m.EditorModal })))
+  : null;
+
+const DESIGN_W = 520;
+const DESIGN_H = 860;
+
+function formatClock(): string {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+export default function App() {
+  const [config, setConfig] = useState<GiftConfig>(DEFAULT_CONFIG);
+  const [messages, setMessages] = useState<SmsMessage[]>(() => buildMessages(DEFAULT_CONFIG));
+  const [screen, setScreen] = useState<ScreenMode>('standby');
+  const [selectedIndex, setSelectedIndex] = useState<number>(0);
+  const [activeMsgIndex, setActiveMsgIndex] = useState<number>(0);
+  const [pageIndex, setPageIndex] = useState<number>(0);
+  const [pinInput, setPinInput] = useState<string>('');
+  const [pinError, setPinError] = useState<boolean>(false);
+  const [dialNumber, setDialNumber] = useState<string>('');
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [melodyPlaying, setMelodyPlaying] = useState<boolean>(false);
+  const [isBacklit, setIsBacklit] = useState<boolean>(true);
+  const [phoneMotion, setPhoneMotion] = useState<PhoneMotion>('idle');
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [clock, setClock] = useState<string>(() => formatClock());
+
+  const stageRef = useRef<HTMLElement>(null);
+  const backlightTimerRef = useRef<number | null>(null);
+  const motionTimerRef = useRef<number | null>(null);
+  const pinTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const standbyCheckRef = useRef<{ screen: ScreenMode; dialNumber: string }>({
+    screen,
+    dialNumber,
+  });
+
+  useEffect(() => {
+    standbyCheckRef.current = { screen, dialNumber };
+  }, [screen, dialNumber]);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current !== null) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 2400);
+  }, []);
+
+  const triggerMotion = useCallback((motion: Exclude<PhoneMotion, 'idle'>, durationMs: number) => {
+    if (motionTimerRef.current !== null) {
+      clearTimeout(motionTimerRef.current);
+    }
+    // Reset to idle on next frame if repeating same animation
+    setPhoneMotion('idle');
+    requestAnimationFrame(() => {
+      setPhoneMotion(motion);
+    });
+    motionTimerRef.current = window.setTimeout(() => {
+      setPhoneMotion('idle');
+      motionTimerRef.current = null;
+    }, durationMs);
+  }, []);
+
+  const flashBacklight = useCallback(() => {
+    setIsBacklit(true);
+    if (backlightTimerRef.current !== null) {
+      clearTimeout(backlightTimerRef.current);
+    }
+    backlightTimerRef.current = window.setTimeout(() => {
+      const latest = standbyCheckRef.current;
+      if (latest.screen === 'standby' && !latest.dialNumber) {
+        setIsBacklit(false);
+      }
+      backlightTimerRef.current = null;
+    }, 6500);
+  }, []);
+
+  // Fixed-layout viewport scaler (520x860)
+  useEffect(() => {
+    const updateStageScale = () => {
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+      stageEl.style.transform = `scale(${scale.toFixed(6)})`;
+    };
+
+    updateStageScale();
+    window.addEventListener('resize', updateStageScale, { passive: true });
+    window.addEventListener('orientationchange', updateStageScale, { passive: true });
+    window.visualViewport?.addEventListener('resize', updateStageScale, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', updateStageScale);
+      window.removeEventListener('orientationchange', updateStageScale);
+      window.visualViewport?.removeEventListener('resize', updateStageScale);
+    };
+  }, []);
+
+  // Clock updater, initial vibration, passive audio warmup, and timer cleanup
+  useEffect(() => {
+    const handleFirstTouch = () => {
+      warmupAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstTouch, { once: true, passive: true });
+
+    const clockInterval = window.setInterval(() => {
+      setClock(formatClock());
+    }, 15000);
+
+    const initVibrateTimer = window.setTimeout(() => {
+      triggerMotion('vibrate', 760);
+    }, 450);
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstTouch);
+      clearInterval(clockInterval);
+      clearTimeout(initVibrateTimer);
+      stopMelody();
+      if (backlightTimerRef.current !== null) clearTimeout(backlightTimerRef.current);
+      if (motionTimerRef.current !== null) clearTimeout(motionTimerRef.current);
+      if (pinTimerRef.current !== null) clearTimeout(pinTimerRef.current);
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, [triggerMotion]);
+
+  const openMessage = useCallback(
+    (index: number) => {
+      const target = messages[index];
+      if (!target) return;
+
+      setActiveMsgIndex(index);
+      setPageIndex(0);
+
+      if (target.locked) {
+        setScreen('pin');
+        setPinInput('');
+        setPinError(false);
+      } else {
+        setMessages((prev) =>
+          prev.map((m, idx) => (idx === index ? { ...m, read: true } : m))
+        );
+        setScreen('message');
+      }
+    },
+    [messages]
+  );
+
+  const verifyPin = useCallback(
+    (candidatePin: string, msgIndex: number) => {
+      if (candidatePin === config.secretPin) {
+        setMessages((prev) =>
+          prev.map((m, idx) => (idx === msgIndex ? { ...m, locked: false, read: true } : m))
+        );
+        setPinError(false);
+        setPinInput('');
+        setScreen('message');
+        setPageIndex(0);
+        playUnlockChime(soundEnabled);
+        triggerMotion('vibrate', 760);
+      } else {
+        setPinError(true);
+        setPinInput('');
+        playErrorBuzz(soundEnabled);
+        triggerMotion('shake', 360);
+      }
+    },
+    [config.secretPin, soundEnabled, triggerMotion]
+  );
+
+  const handleOk = useCallback(() => {
+    flashBacklight();
+    playKeyBeep(soundEnabled, 'ok');
+
+    if (screen === 'standby') {
+      if (dialNumber) {
+        setScreen('calling');
+        playUnlockChime(soundEnabled);
+        return;
+      }
+      setScreen('inbox');
+      return;
+    }
+
+    if (screen === 'inbox') {
+      openMessage(selectedIndex);
+      return;
+    }
+
+    if (screen === 'message') {
+      const msg = messages[activeMsgIndex];
+      if (!msg) return;
+
+      if (msg.hasMelody) {
+        if (melodyPlaying) {
+          stopMelody();
+          setMelodyPlaying(false);
+        } else {
+          const started = startMelody(soundEnabled, () => setMelodyPlaying(false));
+          setMelodyPlaying(started);
+          if (!started) {
+            showToast('Aktifkan suara untuk memutar melodi.');
+          }
+        }
+        return;
+      }
+
+      if (pageIndex < msg.pages.length - 1) {
+        setPageIndex((p) => p + 1);
+      } else {
+        setScreen('inbox');
+      }
+      return;
+    }
+
+    if (screen === 'pin') {
+      if (pinInput.length === 4) {
+        verifyPin(pinInput, activeMsgIndex);
+      } else {
+        playErrorBuzz(soundEnabled);
+        triggerMotion('shake', 360);
+      }
+    }
+  }, [
+    flashBacklight,
+    soundEnabled,
+    screen,
+    dialNumber,
+    openMessage,
+    selectedIndex,
+    messages,
+    activeMsgIndex,
+    melodyPlaying,
+    pageIndex,
+    pinInput,
+    verifyPin,
+    triggerMotion,
+    showToast,
+  ]);
+
+  const handleClear = useCallback(() => {
+    flashBacklight();
+    playKeyBeep(soundEnabled, 'c');
+    stopMelody();
+    setMelodyPlaying(false);
+
+    if (pinTimerRef.current !== null) {
+      clearTimeout(pinTimerRef.current);
+      pinTimerRef.current = null;
+    }
+
+    if (screen === 'standby') {
+      if (dialNumber.length > 0) {
+        setDialNumber((prev) => prev.slice(0, -1));
+      }
+      return;
+    }
+
+    if (screen === 'pin') {
+      if (pinInput.length > 0) {
+        setPinInput((prev) => prev.slice(0, -1));
+        setPinError(false);
+      } else {
+        setScreen('inbox');
+      }
+      return;
+    }
+
+    if (screen === 'message') {
+      setScreen('inbox');
+      return;
+    }
+
+    if (screen === 'inbox' || screen === 'calling') {
+      setDialNumber('');
+      setScreen('standby');
+    }
+  }, [flashBacklight, soundEnabled, screen, dialNumber.length, pinInput.length]);
+
+  const handleArrow = useCallback(
+    (dir: -1 | 1) => {
+      flashBacklight();
+      playKeyBeep(soundEnabled, 'nav');
+
+      if (screen === 'inbox') {
+        setSelectedIndex((prev) => (prev + dir + messages.length) % messages.length);
+        return;
+      }
+
+      if (screen === 'message') {
+        const msg = messages[activeMsgIndex];
+        if (!msg) return;
+        const next = pageIndex + dir;
+        if (next >= 0 && next < msg.pages.length) {
+          setPageIndex(next);
+        }
+        return;
+      }
+
+      if (screen === 'standby' && !dialNumber) {
+        setScreen('inbox');
+      }
+    },
+    [flashBacklight, soundEnabled, screen, messages, activeMsgIndex, pageIndex, dialNumber]
+  );
+
+  const handleDigit = useCallback(
+    (key: string) => {
+      flashBacklight();
+      playKeyBeep(soundEnabled, key);
+
+      if (screen === 'pin') {
+        if (/^[0-9]$/.test(key) && pinInput.length < 4) {
+          const nextPin = pinInput + key;
+          setPinInput(nextPin);
+          setPinError(false);
+          if (nextPin.length === 4) {
+            if (pinTimerRef.current !== null) clearTimeout(pinTimerRef.current);
+            pinTimerRef.current = window.setTimeout(() => {
+              pinTimerRef.current = null;
+              verifyPin(nextPin, activeMsgIndex);
+            }, 220);
+          }
+        }
+        return;
+      }
+
+      if (screen === 'standby') {
+        setDialNumber((prev) => (prev.length < 11 ? prev + key : prev));
+        return;
+      }
+
+      if (screen === 'inbox') {
+        const num = Number.parseInt(key, 10);
+        if (num >= 1 && num <= messages.length) {
+          setSelectedIndex(num - 1);
+          openMessage(num - 1);
+        }
+      }
+    },
+    [
+      flashBacklight,
+      soundEnabled,
+      screen,
+      pinInput,
+      verifyPin,
+      activeMsgIndex,
+      messages.length,
+      openMessage,
+    ]
+  );
+
+  const handleSelectMessage = useCallback(
+    (index: number) => {
+      flashBacklight();
+      playKeyBeep(soundEnabled, 'ok');
+      setSelectedIndex(index);
+      openMessage(index);
+    },
+    [flashBacklight, soundEnabled, openMessage]
+  );
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        stopMelody();
+        setMelodyPlaying(false);
+      } else {
+        playKeyBeep(true, 'ok');
+      }
+      return next;
+    });
+  }, []);
+
+  const handleOpenNote = useCallback(() => {
+    setActiveModal('note');
+  }, []);
+
+  const handleOpenEditor = useCallback(() => {
+    setActiveModal('editor');
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
+
+  const handleSaveConfig = useCallback(
+    (newConfig: GiftConfig) => {
+      stopMelody();
+      setMelodyPlaying(false);
+      if (pinTimerRef.current !== null) {
+        clearTimeout(pinTimerRef.current);
+        pinTimerRef.current = null;
+      }
+      setConfig(newConfig);
+      setMessages(buildMessages(newConfig));
+      setScreen('standby');
+      setSelectedIndex(0);
+      setActiveMsgIndex(0);
+      setPageIndex(0);
+      setPinInput('');
+      setPinError(false);
+      setDialNumber('');
+      setActiveModal(null);
+      showToast('Tampilan demo berhasil diperbarui.');
+    },
+    [showToast]
+  );
+
+  const handleUp = useCallback(() => handleArrow(-1), [handleArrow]);
+  const handleDown = useCallback(() => handleArrow(1), [handleArrow]);
+
+  // Keep latest handlers in a ref so the global keydown listener attaches once
+  const keyStateRef = useRef({
+    activeModal,
+    handleOk,
+    handleClear,
+    handleArrow,
+    handleDigit,
+  });
+
+  useEffect(() => {
+    keyStateRef.current = {
+      activeModal,
+      handleOk,
+      handleClear,
+      handleArrow,
+      handleDigit,
+    };
+  }, [activeModal, handleOk, handleClear, handleArrow, handleDigit]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const state = keyStateRef.current;
+      if (state.activeModal !== null) return;
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        state.handleOk();
+      } else if (e.key === 'Backspace' || e.key === 'Escape') {
+        e.preventDefault();
+        state.handleClear();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.handleArrow(-1);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.handleArrow(1);
+      } else if (/^[0-9*#]$/.test(e.key)) {
+        state.handleDigit(e.key);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  // Derive unread count and bottom hint directly during render
+  const unreadCount = messages.reduce((acc, m) => acc + (m.read ? 0 : 1), 0);
+  const activeMsg = messages[activeMsgIndex];
+
+  let hintText = 'tekan tombol biru OK untuk membuka kotak masuk...';
+  if (screen === 'standby') {
+    hintText = dialNumber
+      ? 'tekan OK untuk memanggil, atau C untuk menghapus'
+      : 'tekan tombol biru OK untuk membuka kotak masuk...';
+  } else if (screen === 'inbox') {
+    hintText = 'pakai ▲ / ▼ untuk memilih pesan, lalu tekan OK';
+  } else if (screen === 'message' && activeMsg) {
+    if (activeMsg.hasMelody) {
+      hintText = melodyPlaying
+        ? 'melodi diputar — tekan OK untuk berhenti, C untuk kembali'
+        : 'tekan OK untuk memutar nada dering, C untuk kembali';
+    } else if (pageIndex < activeMsg.pages.length - 1) {
+      hintText = 'tekan OK atau ▼ untuk lanjut halaman berikutnya';
+    } else {
+      hintText = 'tekan C atau OK untuk kembali ke kotak masuk';
+    }
+  } else if (screen === 'pin') {
+    hintText = 'ketik 4 digit PIN di keypad (cek catatan kuning di samping HP)';
+  } else if (screen === 'calling') {
+    hintText = 'tekan C untuk menutup panggilan';
+  }
+
+  return (
+    <>
+      <div id="viewport-lock">
+        <main id="stage" ref={stageRef} aria-label="HP Jadul SMS Giftkuy">
+          <div className="ambient-beam" aria-hidden="true" />
+
+          <TopBar
+            unreadCount={unreadCount}
+            recipient={config.recipient}
+            soundEnabled={soundEnabled}
+            onToggleSound={handleToggleSound}
+            onOpenEditor={DevEditorModal ? handleOpenEditor : undefined}
+          />
+
+          <section className="phone-scene">
+            <div className="phone-shadow" aria-hidden="true" />
+
+            <PhoneBody phoneMotion={phoneMotion}>
+              <div className="faceplate">
+                <div className="brand-plate">GIFTKUY</div>
+
+                <LcdScreen
+                  screen={screen}
+                  isBacklit={isBacklit}
+                  clock={clock}
+                  dateLabel={config.dateLabel}
+                  sender={config.sender}
+                  secretPin={config.secretPin}
+                  dialNumber={dialNumber}
+                  messages={messages}
+                  selectedIndex={selectedIndex}
+                  activeMsgIndex={activeMsgIndex}
+                  pageIndex={pageIndex}
+                  pinInput={pinInput}
+                  pinError={pinError}
+                  melodyPlaying={melodyPlaying}
+                  onOk={handleOk}
+                  onBack={handleClear}
+                  onOpenNote={handleOpenNote}
+                  onSelectMessage={handleSelectMessage}
+                />
+
+                <NavCluster
+                  onClear={handleClear}
+                  onOk={handleOk}
+                  onUp={handleUp}
+                  onDown={handleDown}
+                />
+              </div>
+
+              <Keypad onKeyPress={handleDigit} />
+            </PhoneBody>
+
+            <StickyNote
+              label={config.stickyNoteLabel}
+              secretPin={config.secretPin}
+              onClick={handleOpenNote}
+            />
+          </section>
+
+          <BottomHint hintText={hintText} />
+        </main>
+      </div>
+
+      {DevBrandFooter ? (
+        <Suspense fallback={null}>
+          <DevBrandFooter onOpenEditor={handleOpenEditor} />
+        </Suspense>
+      ) : null}
+
+      {activeModal === 'note' ? (
+        <NoteModal
+          modalText={config.stickyNoteModalText}
+          secretPin={config.secretPin}
+          onClose={handleCloseModal}
+        />
+      ) : null}
+
+      {DevEditorModal && activeModal === 'editor' ? (
+        <Suspense fallback={null}>
+          <DevEditorModal
+            config={config}
+            onSave={handleSaveConfig}
+            onClose={handleCloseModal}
+          />
+        </Suspense>
+      ) : null}
+
+      <Toast message={toastMessage} />
+    </>
+  );
+}
