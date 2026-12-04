@@ -142,6 +142,24 @@ test('Production build outputs exist, fonts copy cleanly, and DEV code is pruned
   assert.ok(!jsBundle.includes('MADE WITH GIFTKUY'), 'Dev BrandFooter must not be bundled in production');
 });
 
+test('handleToggleSound runs side effects outside setSoundEnabled updater (StrictMode safe)', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  const toggleMatch = appSrc.match(/const handleToggleSound = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(toggleMatch, 'handleToggleSound must exist in App.tsx');
+  assert.ok(
+    !toggleMatch[1].includes('setSoundEnabled((prev) =>'),
+    'handleToggleSound must not put side effects inside setSoundEnabled updater'
+  );
+  assert.ok(toggleMatch[1].includes('setSoundEnabled(next)'), 'handleToggleSound must update soundEnabled directly');
+});
 
-
+test('verifyPin clears pending pinTimerRef to prevent double-verification race on rapid OK/Enter', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  const verifyMatch = appSrc.match(/const verifyPin = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(verifyMatch, 'verifyPin must exist in App.tsx');
+  assert.ok(
+    verifyMatch[1].includes('pinTimerRef.current !== null'),
+    'verifyPin must cancel any pending pinTimerRef auto-verify timer'
+  );
+});
 

@@ -184,6 +184,11 @@ export default function App() {
 
   const verifyPin = useCallback(
     (candidatePin: string, msgIndex: number) => {
+      if (pinTimerRef.current !== null) {
+        clearTimeout(pinTimerRef.current);
+        pinTimerRef.current = null;
+      }
+
       if (candidatePin === config.secretPin) {
         setMessages((prev) =>
           prev.map((m, idx) => (idx === msgIndex ? { ...m, locked: false, read: true } : m))
@@ -397,17 +402,15 @@ export default function App() {
   );
 
   const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      if (!next) {
-        stopMelody();
-        setMelodyPlaying(false);
-      } else {
-        playKeyBeep(true, 'ok');
-      }
-      return next;
-    });
-  }, []);
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (!next) {
+      stopMelody();
+      setMelodyPlaying(false);
+    } else {
+      playKeyBeep(true, 'ok');
+    }
+  }, [soundEnabled]);
 
   const handleOpenNote = useCallback(() => {
     setActiveModal('note');
