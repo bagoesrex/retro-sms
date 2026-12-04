@@ -75,3 +75,19 @@ test('ModalBackdrop implements Escape handling, Tab focus trap, and ref-stabiliz
   assert.ok(modalFile.includes('onCloseRef'), 'ModalBackdrop must store onClose in a ref');
 });
 
+test('Phone hardware and LCD components use semantic buttons, memo, and hoisted static data', () => {
+  for (const name of ['Keypad.tsx', 'NavCluster.tsx', 'TopBar.tsx', 'StickyNote.tsx']) {
+    const src = fs.readFileSync(path.resolve('src/components', name), 'utf8');
+    assert.ok(src.includes('<button') && src.includes('type="button"'), `${name} must use semantic <button type="button">`);
+    assert.ok(src.includes('memo('), `${name} must wrap component with memo()`);
+  }
+
+  const keypadSrc = fs.readFileSync(path.resolve('src/components/Keypad.tsx'), 'utf8');
+  assert.ok(keypadSrc.includes('const KEYPAD_KEYS'), 'Keypad.tsx must hoist KEYPAD_KEYS at module scope');
+
+  const lcdSrc = fs.readFileSync(path.resolve('src/components/LcdScreen.tsx'), 'utf8');
+  assert.ok(!lcdSrc.includes('role="button"'), 'LcdScreen.tsx must not use role="button" on non-button elements');
+  assert.ok(lcdSrc.includes('Memanggil ${sender}...'), 'LcdScreen calling view must use dynamic sender');
+});
+
+
