@@ -277,3 +277,10 @@ test('App, LcdScreen, and EditorModal integrate SpotifyModal, 8-bit cleanup, and
   assert.ok(editorSrc.includes('extractSpotifyTrackId('), 'EditorModal must validate spotifyTrackUrl on submit');
 });
 
+test('EditorModal blocks invalid non-empty Spotify URL with error feedback and resets empty input to default', () => {
+  const editorSrc = fs.readFileSync(path.resolve('src/components/EditorModal.tsx'), 'utf8');
+  assert.ok(editorSrc.includes('role="alert"'), 'EditorModal must show accessible alert for invalid Spotify URL');
+  assert.ok(editorSrc.includes('DEFAULT_CONFIG.spotifyTrackUrl'), 'EditorModal must reset empty Spotify URL to default');
+  assert.ok(editorSrc.includes('aria-invalid'), 'EditorModal Spotify input must expose aria-invalid on error');
+});
+

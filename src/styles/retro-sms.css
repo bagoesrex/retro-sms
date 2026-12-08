@@ -1120,6 +1120,12 @@ textarea:focus-visible {
   line-height: 1.4;
 }
 
+.field-error {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #ff9c8a;
+}
+
 .field-grid {
   display: grid;
   grid-template-columns: 1fr 110px;

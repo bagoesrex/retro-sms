@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { GiftConfig } from '../types.ts';
-import { sanitizePin, extractSpotifyTrackId } from '../data/messages.ts';
+import { DEFAULT_CONFIG, sanitizePin, extractSpotifyTrackId } from '../data/messages.ts';
 import { ModalBackdrop } from './ModalBackdrop.tsx';
 
 export interface EditorModalProps {
@@ -17,9 +17,18 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
   const [stickyNoteLabel, setStickyNoteLabel] = useState(config.stickyNoteLabel);
   const [secretMessageBody, setSecretMessageBody] = useState(config.secretMessageBody);
   const [spotifyTrackUrl, setSpotifyTrackUrl] = useState(config.spotifyTrackUrl);
+  const [spotifyError, setSpotifyError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const trimmedSpotify = spotifyTrackUrl.trim();
+    if (trimmedSpotify && !extractSpotifyTrackId(trimmedSpotify)) {
+      setSpotifyError(
+        'Masukkan link lagu Spotify (open.spotify.com/track/...) atau 22-karakter Track ID yang valid.'
+      );
+      return;
+    }
+
     onSave({
       ...config,
       recipient: recipient.trim() || config.recipient,
@@ -27,9 +36,7 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
       secretPin: sanitizePin(secretPin, config.secretPin),
       stickyNoteLabel: stickyNoteLabel.trim() || config.stickyNoteLabel,
       secretMessageBody: secretMessageBody.trim() || config.secretMessageBody,
-      spotifyTrackUrl: extractSpotifyTrackId(spotifyTrackUrl)
-        ? spotifyTrackUrl.trim()
-        : config.spotifyTrackUrl,
+      spotifyTrackUrl: trimmedSpotify || DEFAULT_CONFIG.spotifyTrackUrl,
     });
   };
 
@@ -110,9 +117,19 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
             type="text"
             autoComplete="off"
             placeholder="https://open.spotify.com/track/..."
+            aria-invalid={spotifyError ? true : undefined}
+            aria-describedby={spotifyError ? 'spotifyTrackError' : undefined}
             value={spotifyTrackUrl}
-            onChange={(e) => setSpotifyTrackUrl(e.target.value)}
+            onChange={(e) => {
+              setSpotifyTrackUrl(e.target.value);
+              if (spotifyError) setSpotifyError(null);
+            }}
           />
+          {spotifyError ? (
+            <p id="spotifyTrackError" className="field-error" role="alert">
+              {spotifyError}
+            </p>
+          ) : null}
         </div>
 
         <div className="field">
