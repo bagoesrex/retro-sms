@@ -5,19 +5,19 @@ export const DEFAULT_SPOTIFY_TRACK_ID = '1U1qumuS2O5Qttw8G7UXOZ';
 export const DEFAULT_SECRET_PHOTOS: readonly SecretPhoto[] = [
   {
     id: 'photo-1',
-    src: '/images/kenangan-1.svg',
+    src: '/images/tole.webp',
     alt: 'Ilustrasi payung saat hujan pertama kita',
     caption: 'Payung pinjeman hujan :)',
   },
   {
     id: 'photo-2',
-    src: '/images/kenangan-2.svg',
+    src: '/images/tole.webp',
     alt: 'Ilustrasi dua cangkir kopi hangat bersama',
     caption: 'Ngopi & cerita bareng',
   },
   {
     id: 'photo-3',
-    src: '/images/kenangan-3.svg',
+    src: '/images/tole.webp',
     alt: 'Ilustrasi langit malam dan bulan sabit',
     caption: 'Tetap saling jaga <3',
   },
