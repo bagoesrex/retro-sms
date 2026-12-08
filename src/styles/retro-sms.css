@@ -678,7 +678,7 @@ textarea:focus-visible {
 
 .lcd-split-thumbs {
   display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
   min-height: 0;
@@ -702,10 +702,20 @@ textarea:focus-visible {
   background: var(--lcd-ink);
 }
 
-.lcd-thumb-item:focus-visible,
-.lcd-photo-frame:focus-visible {
+.lcd-thumb-item:focus-visible {
   outline: 1.5px solid var(--lcd-ink);
   outline-offset: -1px;
+}
+
+.lcd-thumb-item.selected:focus-visible {
+  outline: 1.5px solid var(--lcd-bg-lit);
+  outline-offset: -2px;
+}
+
+.lcd-photo-frame:focus-visible {
+  outline: 1.5px dashed var(--lcd-ink);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px var(--lcd-bg-lit);
 }
 
 .lcd-thumb-frame {
@@ -1385,6 +1395,8 @@ textarea:focus-visible {
   }
 
   .lcd-screen,
+  .lcd-thumb-frame,
+  .lcd-photo-frame,
   .sticky-note,
   .sound-btn,
   .btn-navi,

@@ -395,6 +395,10 @@ test('Stylesheet defines Nokia LCD Split View layout, monochrome filters, and an
     !frameMatch[1].includes('background: transparent'),
     '.lcd-photo-frame must not use background: transparent inside .lcd-body stacking context'
   );
+  assert.ok(
+    css.includes('.lcd-thumb-item.selected:focus-visible'),
+    'Selected thumbnail must keep a visible high-contrast focus-visible outline'
+  );
 });
 
 test('LcdScreen and App.tsx render Split View gallery before final closing message without opening any modal', () => {
