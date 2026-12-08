@@ -333,7 +333,7 @@ test('Secret message includes 3 local Nokia gallery photos and buildMessages pre
   for (const photo of DEFAULT_SECRET_PHOTOS) {
     assert.ok(photo.id && photo.alt, 'Each SecretPhoto must have id and alt');
     assert.ok(photo.src.startsWith('/images/'), `Photo src "${photo.src}" must live under /images/`);
-    assert.ok(photo.caption.length <= 40, `Caption "${photo.caption}" must fit in <= 40 chars`);
+    assert.ok(photo.caption.length <= 25, `Caption "${photo.caption}" must fit 1 line in <= 25 chars`);
     const assetFile = path.resolve('public', photo.src.replace(/^\//, ''));
     assert.ok(fs.existsSync(assetFile), `Local image asset ${assetFile} must exist`);
   }
@@ -351,14 +351,15 @@ test('Secret message includes 3 local Nokia gallery photos and buildMessages pre
   assert.equal(built[0].photos, undefined, 'Non-secret messages must not carry secret photos');
 });
 
-test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay, and anti-overflow gallery rules', () => {
+test('Stylesheet defines Nokia LCD Split View layout, monochrome filters, and anti-overflow rules', () => {
   const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
   for (const selector of [
-    '.lcd-thumb-grid',
+    '.lcd-split-stage',
+    '.lcd-split-main',
+    '.lcd-split-thumbs',
     '.lcd-thumb-item',
     '.lcd-thumb-frame',
     '.lcd-pixel-img',
-    '.lcd-photo-stage',
     '.lcd-photo-frame',
     '.lcd-photo-caption',
   ]) {
@@ -369,8 +370,17 @@ test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay,
   assert.ok(css.includes('mix-blend-mode: multiply;'), '.lcd-pixel-img must blend with LCD background');
   assert.ok(css.includes('image-rendering: pixelated;'), '.lcd-pixel-img must use pixelated rendering');
 
-  const gridMatch = css.match(/\.lcd-thumb-grid\s*\{([\s\S]*?)\}/);
-  assert.ok(gridMatch && gridMatch[1].includes('min-height: 0;'), '.lcd-thumb-grid must set min-height: 0');
+  const stageMatch = css.match(/\.lcd-split-stage\s*\{([\s\S]*?)\}/);
+  assert.ok(
+    stageMatch && stageMatch[1].includes('min-height: 0;') && stageMatch[1].includes('overflow: hidden;'),
+    '.lcd-split-stage must clamp height and hide overflow inside 120px .lcd-body'
+  );
+
+  const mainMatch = css.match(/\.lcd-split-main\s*\{([\s\S]*?)\}/);
+  assert.ok(
+    mainMatch && mainMatch[1].includes('min-height: 0;') && mainMatch[1].includes('grid-template-columns:'),
+    '.lcd-split-main must define 2-column Split View grid with min-height: 0'
+  );
 
   const frameMatch = css.match(/\.lcd-photo-frame\s*\{([\s\S]*?)\}/);
   assert.ok(
@@ -387,38 +397,42 @@ test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay,
   );
 });
 
-test('LcdScreen renders in-LCD photo gallery and photo viewer without opening any modal', () => {
+test('LcdScreen and App.tsx render Split View gallery before final closing message without opening any modal', () => {
   const lcdSrc = fs.readFileSync(path.resolve('src/components/LcdScreen.tsx'), 'utf8');
   assert.ok(lcdSrc.includes('selectedPhotoIndex'), 'LcdScreen must accept selectedPhotoIndex');
-  assert.ok(lcdSrc.includes('isViewingPhoto'), 'LcdScreen must accept isViewingPhoto');
+  assert.ok(!lcdSrc.includes('isViewingPhoto'), 'Split View LcdScreen must not require isViewingPhoto sub-mode');
   assert.ok(lcdSrc.includes('onSelectPhoto'), 'LcdScreen must accept onSelectPhoto');
   assert.ok(lcdSrc.includes('onAdvancePhoto'), 'LcdScreen must accept onAdvancePhoto');
-  assert.ok(lcdSrc.includes('lcd-thumb-grid'), 'LcdScreen must render .lcd-thumb-grid');
-  assert.ok(lcdSrc.includes('lcd-photo-stage'), 'LcdScreen must render .lcd-photo-stage');
+  assert.ok(lcdSrc.includes('lcd-split-stage'), 'LcdScreen must render .lcd-split-stage');
+  assert.ok(lcdSrc.includes('lcd-split-main'), 'LcdScreen must render .lcd-split-main');
+  assert.ok(lcdSrc.includes('lcd-split-thumbs'), 'LcdScreen must render .lcd-split-thumbs');
   assert.ok(lcdSrc.includes('lcd-pixel-img'), 'LcdScreen must render .lcd-pixel-img');
+  assert.ok(lcdSrc.includes('galleryPageIndex'), 'LcdScreen must place gallery before the final text page (Urutan B)');
+  assert.ok(lcdSrc.includes('pageIndex > galleryPageIndex'), 'LcdScreen must map closing text page after galleryPageIndex');
 
   const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
-  assert.ok(appSrc.includes('isViewingPhoto'), 'App.tsx must track isViewingPhoto state');
+  assert.ok(!appSrc.includes('isViewingPhoto'), 'Split View App.tsx must not use isViewingPhoto sub-mode');
   assert.ok(appSrc.includes('selectedPhotoIndex'), 'App.tsx must track selectedPhotoIndex state');
+  assert.ok(appSrc.includes('galleryPageIndex'), 'App.tsx must route D-pad navigation via galleryPageIndex (Urutan B)');
   assert.ok(!appSrc.includes("setActiveModal('photo"), 'Clicking a photo must never open a new modal');
 
   const clearMatch = appSrc.match(/const handleClear = useCallback\(([\s\S]*?)\n  \}, \[/);
   assert.ok(clearMatch, 'handleClear must exist in App.tsx');
   assert.ok(
-    clearMatch[1].includes('isViewingPhoto') && clearMatch[1].includes('setIsViewingPhoto(false)'),
-    'handleClear must exit photo viewer back to gallery before returning to inbox'
+    clearMatch[1].includes('setSelectedPhotoIndex(0)') && clearMatch[1].includes("setScreen('inbox')"),
+    'handleClear must reset selectedPhotoIndex and return to inbox'
   );
 
   const openMatch = appSrc.match(/const openMessage = useCallback\(([\s\S]*?)\n  \}, \[/);
   assert.ok(
-    openMatch && openMatch[1].includes('setIsViewingPhoto(false)') && openMatch[1].includes('setSelectedPhotoIndex(0)'),
-    'openMessage must reset photo viewer state'
+    openMatch && openMatch[1].includes('setSelectedPhotoIndex(0)'),
+    'openMessage must reset selectedPhotoIndex'
   );
 
   const saveMatch = appSrc.match(/const handleSaveConfig = useCallback\(([\s\S]*?)\n  \}, \[/);
   assert.ok(
-    saveMatch && saveMatch[1].includes('setIsViewingPhoto(false)') && saveMatch[1].includes('setSelectedPhotoIndex(0)'),
-    'handleSaveConfig must reset photo viewer state'
+    saveMatch && saveMatch[1].includes('setSelectedPhotoIndex(0)'),
+    'handleSaveConfig must reset selectedPhotoIndex'
   );
 });
 

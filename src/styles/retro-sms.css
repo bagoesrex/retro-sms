@@ -658,22 +658,30 @@ textarea:focus-visible {
   50% { transform: translateY(-2px); }
 }
 
-/* Secret In-LCD Nokia Photo Gallery */
-.lcd-gallery-hint {
-  font-size: 13px;
-  line-height: 1;
-  margin-bottom: 3px;
-  flex-shrink: 0;
-  color: var(--lcd-ink);
+/* Secret In-LCD Nokia Split View Photo Gallery */
+.lcd-split-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
 }
 
-.lcd-thumb-grid {
+.lcd-split-main {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) 44px;
   gap: 5px;
-  align-items: stretch;
+}
+
+.lcd-split-thumbs {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -681,21 +689,17 @@ textarea:focus-visible {
   appearance: none;
   background: transparent;
   border: 1.5px solid transparent;
-  padding: 2px;
+  padding: 1px;
   min-width: 0;
   min-height: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-family: inherit;
-  color: var(--lcd-ink);
+  align-items: stretch;
   cursor: pointer;
 }
 
 .lcd-thumb-item.selected {
   border-color: var(--lcd-ink);
-  background: rgba(26, 36, 20, 0.12);
+  background: var(--lcd-ink);
 }
 
 .lcd-thumb-item:focus-visible,
@@ -707,44 +711,20 @@ textarea:focus-visible {
 .lcd-thumb-frame {
   position: relative;
   width: 100%;
-  flex: 1;
+  height: 100%;
   min-height: 0;
   overflow: hidden;
-  border: 1.5px solid var(--lcd-ink);
+  border: 1px solid var(--lcd-ink);
   background: var(--lcd-bg);
   box-shadow: inset 0 1px 3px rgba(26, 36, 20, 0.35);
   transition: background-color 0.22s ease;
-}
-
-.lcd-thumb-badge {
-  font-size: 11px;
-  line-height: 1;
-  padding: 1px 0;
-  width: 100%;
-  text-align: center;
-  flex-shrink: 0;
-  color: var(--lcd-ink);
-}
-
-.lcd-thumb-item.selected .lcd-thumb-badge {
-  background: var(--lcd-ink);
-  color: var(--lcd-bg-lit);
-}
-
-.lcd-photo-stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  overflow: hidden;
 }
 
 .lcd-photo-frame {
   appearance: none;
   position: relative;
   width: 100%;
-  flex: 1;
+  height: 100%;
   min-height: 0;
   padding: 0;
   overflow: hidden;
@@ -799,11 +779,9 @@ textarea:focus-visible {
   line-height: 1.1;
   flex-shrink: 0;
   color: var(--lcd-ink);
+  white-space: nowrap;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
 
 /* PIN Lock Screen */

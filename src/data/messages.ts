@@ -7,19 +7,19 @@ export const DEFAULT_SECRET_PHOTOS: readonly SecretPhoto[] = [
     id: 'photo-1',
     src: '/images/kenangan-1.svg',
     alt: 'Ilustrasi payung saat hujan pertama kita',
-    caption: 'Payung pinjeman pas hujan :)',
+    caption: 'Payung pinjeman hujan :)',
   },
   {
     id: 'photo-2',
     src: '/images/kenangan-2.svg',
     alt: 'Ilustrasi dua cangkir kopi hangat bersama',
-    caption: 'Ngopi & cerita panjang lebar',
+    caption: 'Ngopi & cerita bareng',
   },
   {
     id: 'photo-3',
     src: '/images/kenangan-3.svg',
     alt: 'Ilustrasi langit malam dan bulan sabit',
-    caption: 'Tetap saling jaga selalu <3',
+    caption: 'Tetap saling jaga <3',
   },
 ];
 

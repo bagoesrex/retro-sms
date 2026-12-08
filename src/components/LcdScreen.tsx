@@ -16,7 +16,6 @@ export interface LcdScreenProps {
   pinError: boolean;
   melodyPlaying: boolean;
   selectedPhotoIndex: number;
-  isViewingPhoto: boolean;
   onOk: () => void;
   onBack: () => void;
   onOpenNote: () => void;
@@ -64,7 +63,6 @@ export function LcdScreen({
   pinError,
   melodyPlaying,
   selectedPhotoIndex,
-  isViewingPhoto,
   onOk,
   onBack,
   onOpenNote,
@@ -166,73 +164,55 @@ export function LcdScreen({
     const photos = activeMsg.photos ?? [];
     const hasGallery = photos.length > 0;
     const totalPages = activeMsg.pages.length + (hasGallery ? 1 : 0);
-    const isGalleryPage = hasGallery && pageIndex === activeMsg.pages.length;
+    const galleryPageIndex = hasGallery ? Math.max(0, activeMsg.pages.length - 1) : -1;
+    const isGalleryPage = hasGallery && pageIndex === galleryPageIndex;
+    const isLastPage = pageIndex >= totalPages - 1;
 
-    if (isGalleryPage && isViewingPhoto) {
+    if (isGalleryPage) {
       const safePhotoIndex = Math.max(0, Math.min(selectedPhotoIndex, photos.length - 1));
-      const photo = photos[safePhotoIndex];
-      const hasNextPhoto = safePhotoIndex < photos.length - 1;
+      const activePhoto = photos[safePhotoIndex];
 
       bodyContent = (
         <>
           <div className="msg-meta">
-            <span>Foto</span>
             <span>
-              {safePhotoIndex + 1}/{photos.length}
+              Foto {safePhotoIndex + 1}/{photos.length}
             </span>
-          </div>
-          <div className="lcd-photo-stage">
-            <button
-              type="button"
-              className="lcd-photo-frame"
-              aria-label={`${photo.alt}. Klik untuk ${hasNextPhoto ? 'foto berikutnya' : 'kembali ke galeri'}`}
-              onClick={onAdvancePhoto}
-            >
-              <img className="lcd-pixel-img" src={photo.src} alt={photo.alt} />
-            </button>
-            <div className="lcd-photo-caption">{photo.caption}</div>
-          </div>
-        </>
-      );
-      softkeyContent = (
-        <>
-          <button type="button" className="softkey-action" onClick={onBack}>
-            Kembali
-          </button>
-          <button type="button" className="softkey-action primary" onClick={onOk}>
-            {hasNextPhoto ? 'Lanjut' : 'Tutup'}
-          </button>
-        </>
-      );
-    } else if (isGalleryPage) {
-      bodyContent = (
-        <>
-          <div className="msg-meta">
-            <span>Dari: {activeMsg.sender}</span>
             <span>
               {pageIndex + 1}/{totalPages}
             </span>
           </div>
-          <div className="lcd-gallery-hint">Pilih kenangan:</div>
-          <div className="lcd-thumb-grid">
-            {photos.map((photo, idx) => {
-              const isSelected = idx === selectedPhotoIndex;
-              return (
-                <button
-                  key={photo.id}
-                  type="button"
-                  className={`lcd-thumb-item${isSelected ? ' selected' : ''}`}
-                  aria-pressed={isSelected}
-                  aria-label={`Buka foto ${idx + 1}: ${photo.caption}`}
-                  onClick={() => onSelectPhoto(idx)}
-                >
-                  <span className="lcd-thumb-frame">
-                    <img className="lcd-pixel-img" src={photo.src} alt={photo.alt} />
-                  </span>
-                  <span className="lcd-thumb-badge">#{idx + 1}</span>
-                </button>
-              );
-            })}
+          <div className="lcd-split-stage">
+            <div className="lcd-split-main">
+              <button
+                type="button"
+                className="lcd-photo-frame"
+                aria-label={`${activePhoto.alt}. Klik untuk foto berikutnya`}
+                onClick={onAdvancePhoto}
+              >
+                <img className="lcd-pixel-img" src={activePhoto.src} alt={activePhoto.alt} />
+              </button>
+              <div className="lcd-split-thumbs" role="group" aria-label="Pilih foto kenangan">
+                {photos.map((photo, idx) => {
+                  const isSelected = idx === safePhotoIndex;
+                  return (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      className={`lcd-thumb-item${isSelected ? ' selected' : ''}`}
+                      aria-pressed={isSelected}
+                      aria-label={`Pilih foto ${idx + 1}: ${photo.caption}`}
+                      onClick={() => onSelectPhoto(idx)}
+                    >
+                      <span className="lcd-thumb-frame">
+                        <img className="lcd-pixel-img" src={photo.src} alt={photo.alt} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="lcd-photo-caption">{activePhoto.caption}</div>
           </div>
         </>
       );
@@ -242,13 +222,13 @@ export function LcdScreen({
             Kembali
           </button>
           <button type="button" className="softkey-action primary" onClick={onOk}>
-            Buka
+            {isLastPage ? 'Selesai' : 'Lanjut'}
           </button>
         </>
       );
     } else {
-      const text = activeMsg.pages[pageIndex] ?? '';
-      const isLastPage = pageIndex >= totalPages - 1;
+      const textIndex = hasGallery && pageIndex > galleryPageIndex ? pageIndex - 1 : pageIndex;
+      const text = activeMsg.pages[textIndex] ?? '';
       const rightLabel = activeMsg.hasMelody ? 'Putar' : isLastPage ? 'Selesai' : 'Lanjut';
 
       bodyContent = (

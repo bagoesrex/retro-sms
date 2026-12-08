@@ -41,7 +41,6 @@ export default function App() {
   const [activeMsgIndex, setActiveMsgIndex] = useState<number>(0);
   const [pageIndex, setPageIndex] = useState<number>(0);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number>(0);
-  const [isViewingPhoto, setIsViewingPhoto] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
   const [dialNumber, setDialNumber] = useState<string>('');
@@ -211,7 +210,6 @@ export default function App() {
       setActiveMsgIndex(index);
       setPageIndex(0);
       setSelectedPhotoIndex(0);
-      setIsViewingPhoto(false);
 
       if (target.locked) {
         setScreen('pin');
@@ -243,7 +241,6 @@ export default function App() {
         setScreen('message');
         setPageIndex(0);
         setSelectedPhotoIndex(0);
-        setIsViewingPhoto(false);
         playUnlockChime(soundEnabled);
         triggerMotion('vibrate', 760);
       } else {
@@ -286,26 +283,10 @@ export default function App() {
 
       const photos = msg.photos ?? [];
       const hasGallery = photos.length > 0;
-      const isGalleryPage = hasGallery && pageIndex === msg.pages.length;
-
-      if (isGalleryPage) {
-        if (isViewingPhoto) {
-          if (selectedPhotoIndex < photos.length - 1) {
-            setSelectedPhotoIndex((i) => i + 1);
-          } else {
-            setIsViewingPhoto(false);
-          }
-        } else {
-          setIsViewingPhoto(true);
-        }
-        return;
-      }
-
       const lastPageIndex = msg.pages.length - 1 + (hasGallery ? 1 : 0);
       if (pageIndex < lastPageIndex) {
         setPageIndex((p) => p + 1);
       } else {
-        setIsViewingPhoto(false);
         setSelectedPhotoIndex(0);
         setScreen('inbox');
       }
@@ -330,8 +311,6 @@ export default function App() {
     messages,
     activeMsgIndex,
     pageIndex,
-    isViewingPhoto,
-    selectedPhotoIndex,
     pinInput,
     verifyPin,
     triggerMotion,
@@ -366,11 +345,6 @@ export default function App() {
     }
 
     if (screen === 'message') {
-      if (isViewingPhoto) {
-        setIsViewingPhoto(false);
-        return;
-      }
-      setIsViewingPhoto(false);
       setSelectedPhotoIndex(0);
       setScreen('inbox');
       return;
@@ -380,7 +354,7 @@ export default function App() {
       setDialNumber('');
       setScreen('standby');
     }
-  }, [flashBacklight, soundEnabled, screen, dialNumber.length, pinInput.length, isViewingPhoto]);
+  }, [flashBacklight, soundEnabled, screen, dialNumber.length, pinInput.length]);
 
   const handleArrow = useCallback(
     (dir: -1 | 1) => {
@@ -397,24 +371,29 @@ export default function App() {
         if (!msg) return;
         const photos = msg.photos ?? [];
         const hasGallery = photos.length > 0;
-        const isGalleryPage = hasGallery && pageIndex === msg.pages.length;
+        const galleryPageIndex = hasGallery ? Math.max(0, msg.pages.length - 1) : -1;
+        const lastPageIndex = msg.pages.length - 1 + (hasGallery ? 1 : 0);
 
-        if (isGalleryPage) {
-          if (isViewingPhoto) {
-            setSelectedPhotoIndex((i) => Math.max(0, Math.min(photos.length - 1, i + dir)));
-            return;
+        if (hasGallery && pageIndex === galleryPageIndex) {
+          if (dir === -1) {
+            if (selectedPhotoIndex > 0) {
+              setSelectedPhotoIndex((i) => Math.max(0, i - 1));
+            } else if (pageIndex > 0) {
+              setPageIndex(pageIndex - 1);
+            }
+          } else if (selectedPhotoIndex < photos.length - 1) {
+            setSelectedPhotoIndex((i) => Math.min(photos.length - 1, i + 1));
+          } else if (pageIndex < lastPageIndex) {
+            setPageIndex(pageIndex + 1);
           }
-          if (dir === -1 && selectedPhotoIndex === 0 && msg.pages.length > 0) {
-            setPageIndex(msg.pages.length - 1);
-            return;
-          }
-          setSelectedPhotoIndex((i) => Math.max(0, Math.min(photos.length - 1, i + dir)));
           return;
         }
 
-        const lastPageIndex = msg.pages.length - 1 + (hasGallery ? 1 : 0);
         const next = pageIndex + dir;
         if (next >= 0 && next <= lastPageIndex) {
+          if (hasGallery && next === galleryPageIndex && pageIndex > galleryPageIndex) {
+            setSelectedPhotoIndex(photos.length - 1);
+          }
           setPageIndex(next);
         }
         return;
@@ -431,7 +410,6 @@ export default function App() {
       messages,
       activeMsgIndex,
       pageIndex,
-      isViewingPhoto,
       selectedPhotoIndex,
       dialNumber,
     ]
@@ -497,22 +475,20 @@ export default function App() {
     (index: number) => {
       flashBacklight();
       playKeyBeep(soundEnabled, 'ok');
-      setSelectedPhotoIndex(index);
-      setIsViewingPhoto(true);
+      const photos = messages[activeMsgIndex]?.photos ?? [];
+      if (photos.length === 0) return;
+      setSelectedPhotoIndex(Math.max(0, Math.min(photos.length - 1, index)));
     },
-    [flashBacklight, soundEnabled]
+    [flashBacklight, soundEnabled, messages, activeMsgIndex]
   );
 
   const handleAdvancePhoto = useCallback(() => {
     flashBacklight();
     playKeyBeep(soundEnabled, 'ok');
     const photos = messages[activeMsgIndex]?.photos ?? [];
-    if (selectedPhotoIndex < photos.length - 1) {
-      setSelectedPhotoIndex((i) => i + 1);
-    } else {
-      setIsViewingPhoto(false);
-    }
-  }, [flashBacklight, soundEnabled, messages, activeMsgIndex, selectedPhotoIndex]);
+    if (photos.length === 0) return;
+    setSelectedPhotoIndex((i) => (i + 1) % photos.length);
+  }, [flashBacklight, soundEnabled, messages, activeMsgIndex]);
 
   const handleToggleSound = useCallback(() => {
     const next = !soundEnabled;
@@ -567,7 +543,6 @@ export default function App() {
       setActiveMsgIndex(0);
       setPageIndex(0);
       setSelectedPhotoIndex(0);
-      setIsViewingPhoto(false);
       setPinInput('');
       setPinError(false);
       setDialNumber('');
@@ -641,15 +616,14 @@ export default function App() {
   } else if (screen === 'message' && activeMsg) {
     const photos = activeMsg.photos ?? [];
     const hasGallery = photos.length > 0;
-    const isGalleryPage = hasGallery && pageIndex === activeMsg.pages.length;
+    const galleryPageIndex = hasGallery ? Math.max(0, activeMsg.pages.length - 1) : -1;
+    const isGalleryPage = hasGallery && pageIndex === galleryPageIndex;
     const lastPageIndex = activeMsg.pages.length - 1 + (hasGallery ? 1 : 0);
 
     if (activeMsg.hasMelody) {
       hintText = 'tekan OK untuk membuka pemutar Spotify, C untuk kembali';
-    } else if (isGalleryPage && isViewingPhoto) {
-      hintText = 'klik foto atau tekan ▲ / ▼ untuk ganti foto, C untuk kembali ke galeri';
     } else if (isGalleryPage) {
-      hintText = 'klik salah satu foto untuk melihat di layar, ▲ untuk kembali ke teks';
+      hintText = 'klik thumbnail atau ▲ / ▼ untuk ganti foto, OK untuk pesan terakhir';
     } else if (pageIndex < lastPageIndex) {
       hintText = 'tekan OK atau ▼ untuk lanjut halaman berikutnya';
     } else {
@@ -699,7 +673,6 @@ export default function App() {
                     pinError={pinError}
                     melodyPlaying={melodyPlaying}
                     selectedPhotoIndex={selectedPhotoIndex}
-                    isViewingPhoto={isViewingPhoto}
                     onOk={handleOk}
                     onBack={handleClear}
                     onOpenNote={handleOpenNote}

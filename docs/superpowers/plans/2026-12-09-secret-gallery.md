@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Menambahkan halaman galeri foto ke Pesan Rahasia (`sms-4`) setelah PIN 4 digit terbuka, di mana mengklik thumbnail langsung menampilkan foto penuh + caption di dalam layar LCD Nokia dengan efek monokrom dot-matrix CSS native (tanpa modal baru).
+**Goal:** Menambahkan halaman galeri foto bergaya **Split View** (1 foto preview aktif + deretan thumbnail sekaligus) ke **Pesan Rahasia** (`sms-4`) setelah PIN 4 digit terbuka dengan **Urutan B** (teks pembuka → galeri Split View → pesan terakhir), langsung di dalam layar LCD Nokia dengan efek monokrom dot-matrix CSS native (tanpa modal baru).
 
-**Architecture:** `SmsMessage` diperluas dengan `photos?: SecretPhoto[]` dan 3 aset SVG contoh lokal di `public/images/`. `App.tsx` menambahkan state `selectedPhotoIndex` dan `isViewingPhoto` untuk mengatur navigasi terpadu (klik thumbnail, D-pad `▲/▼`, `OK`, `C`) antara halaman teks, grid thumbnail galeri, dan viewer foto in-LCD di `LcdScreen.tsx`, sementara `retro-sms.css` merender gambar dengan `grayscale`, `contrast`, `mix-blend-mode: multiply`, `image-rendering: pixelated`, dan overlay dot-matrix.
+**Architecture:** `SmsMessage` diperluas dengan `photos?: SecretPhoto[]`. `App.tsx` cukup memakai `selectedPhotoIndex` (tanpa sub-mode `isViewingPhoto`) untuk mengatur navigasi terpadu (klik thumbnail, klik preview, D-pad `▲/▼`, `OK`, `C`) antara teks pembuka (`pages[0]`), Split View galeri (`galleryPageIndex = Math.max(0, pages.length - 1)`), dan pesan terakhir (`pages[last]`) di `LcdScreen.tsx`, sementara `retro-sms.css` merender `.lcd-split-stage` / `.lcd-split-main` / `.lcd-split-thumbs` dengan `grayscale`, `contrast`, `mix-blend-mode: multiply`, `image-rendering: pixelated`, dan overlay dot-matrix.
 
 **Tech Stack:** React 19, TypeScript, Vite, CSS3 native (`mix-blend-mode`, `filter`, CSS Grid), Node built-in test runner (`node --test`).
 
@@ -21,10 +21,10 @@
 ## Review Focus
 
 - `buildMessages(customConfig)` dengan jumlah halaman teks kustom (1 atau 3 halaman) harus tetap menyematkan `photos` hanya pada `sms-4` (`hasMelody: false`, `locked: true`) dan tidak membagi referensi array yang bisa bermutasi antar pemanggilan.
-- Keluar dari Pesan Rahasia ke `inbox` (via `C`/`Kembali`), membuka pesan lain (`openMessage`), atau menyimpan kustomisasi di `EditorModal` (`handleSaveConfig`) wajib mereset `isViewingPhoto = false` dan `selectedPhotoIndex = 0` agar mode foto tidak bocor ke pesan lain.
-- Menekan `C`/`Backspace`/`Escape` saat `isViewingPhoto === true` harus kembali ke grid galeri thumbnail (`isViewingPhoto = false`), bukan langsung keluar ke `inbox`.
-- Navigasi D-pad `▲/▼` pada halaman galeri harus memindahkan `selectedPhotoIndex` (`0..photos.length - 1`), mundur ke halaman teks terakhir saat `▲` ditekan di indeks `0`, dan masuk ke viewer atau maju antar foto tanpa indeks keluar batas (`out-of-bounds`).
-- Thumbnail dan viewer foto di `.lcd-body` (`196 × 120 px`) wajib memiliki pengaman `min-height: 0` dan `overflow: hidden` serta aturan `:focus-visible` untuk aksesibilitas keyboard.
+- Keluar dari Pesan Rahasia ke `inbox` (via `C`/`Kembali`), membuka pesan lain (`openMessage`), atau menyimpan kustomisasi di `EditorModal` (`handleSaveConfig`) wajib mereset `selectedPhotoIndex = 0` agar state foto tidak bocor ke pesan lain.
+- Urutan halaman di Pesan Rahasia mengikuti **Urutan B**: teks pembuka (`pages[0]`) → Split View galeri (`galleryPageIndex = Math.max(0, pages.length - 1)`) → pesan terakhir (`pages[last]`), dengan indeks teks setelah galeri dipetakan ke `pages[pageIndex - 1]`.
+- Navigasi D-pad `▲/▼` pada halaman galeri harus memindahkan `selectedPhotoIndex` (`0..photos.length - 1`), mundur ke halaman teks pembuka saat `▲` ditekan di indeks `0`, dan lanjut ke pesan terakhir saat `▼` ditekan di indeks terakhir.
+- Preview dan kolom thumbnail di `.lcd-body` (`196 × 120 px`) wajib memiliki pengaman `min-height: 0` dan `overflow: hidden`, latar buram `--lcd-bg` / `--lcd-bg-lit` untuk `mix-blend-mode: multiply`, serta aturan `:focus-visible` untuk aksesibilitas keyboard.
 
 ---
 
