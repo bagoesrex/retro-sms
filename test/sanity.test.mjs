@@ -348,3 +348,31 @@ test('Secret message includes 3 local Nokia gallery photos and buildMessages pre
   assert.equal(built[0].photos, undefined, 'Non-secret messages must not carry secret photos');
 });
 
+test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay, and anti-overflow gallery rules', () => {
+  const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
+  for (const selector of [
+    '.lcd-thumb-grid',
+    '.lcd-thumb-item',
+    '.lcd-thumb-frame',
+    '.lcd-pixel-img',
+    '.lcd-photo-stage',
+    '.lcd-photo-frame',
+    '.lcd-photo-caption',
+  ]) {
+    assert.ok(css.includes(selector), `retro-sms.css must define ${selector}`);
+  }
+
+  assert.ok(css.includes('grayscale(1)'), '.lcd-pixel-img must apply grayscale(1)');
+  assert.ok(css.includes('mix-blend-mode: multiply;'), '.lcd-pixel-img must blend with LCD background');
+  assert.ok(css.includes('image-rendering: pixelated;'), '.lcd-pixel-img must use pixelated rendering');
+
+  const gridMatch = css.match(/\.lcd-thumb-grid\s*\{([\s\S]*?)\}/);
+  assert.ok(gridMatch && gridMatch[1].includes('min-height: 0;'), '.lcd-thumb-grid must set min-height: 0');
+
+  const frameMatch = css.match(/\.lcd-photo-frame\s*\{([\s\S]*?)\}/);
+  assert.ok(
+    frameMatch && frameMatch[1].includes('min-height: 0;') && frameMatch[1].includes('overflow: hidden;'),
+    '.lcd-photo-frame must clamp height and hide overflow inside 120px .lcd-body'
+  );
+});
+
