@@ -993,6 +993,73 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
+/* Spotify Preview Modal */
+.spotify-card {
+  width: min(360px, 100%);
+  margin: auto;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #1f1916;
+  border: 1px solid rgba(239, 233, 223, 0.16);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+  color: #efe9df;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spotify-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.spotify-title {
+  font-family: "Silkscreen", monospace;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+  color: #f6e27a;
+}
+
+.spotify-sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #c9b9a6;
+}
+
+.spotify-embed-frame {
+  width: 100%;
+  height: 152px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #121212;
+  flex-shrink: 0;
+}
+
+.spotify-embed-frame iframe {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border: 0;
+}
+
+.spotify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spotify-8bit-btn[aria-pressed="true"] {
+  border-color: rgba(246, 226, 122, 0.6);
+  color: #f6e27a;
+}
+
 /* DEV-only Demo Editor Modal */
 .editor-card {
   width: min(440px, 100%);
@@ -1160,6 +1227,16 @@ textarea:focus-visible {
 @media (max-width: 760px) {
   .brand-footer-float {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .spotify-card {
+    padding: 14px 12px;
   }
 }
 

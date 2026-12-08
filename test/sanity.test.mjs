@@ -241,3 +241,22 @@ test('Spotify helpers extract valid track IDs and sanitize untrusted inputs', as
   );
 });
 
+test('SpotifyModal wraps ModalBackdrop, uses safe Spotify embed iframe, and CSS prevents overflow', () => {
+  const spotifyModalPath = path.resolve('src/components/SpotifyModal.tsx');
+  assert.ok(fs.existsSync(spotifyModalPath), 'SpotifyModal.tsx must exist');
+  const modalSrc = fs.readFileSync(spotifyModalPath, 'utf8');
+  assert.ok(modalSrc.includes('ModalBackdrop'), 'SpotifyModal must wrap content in ModalBackdrop');
+  assert.ok(modalSrc.includes('buildSpotifyEmbedUrl('), 'SpotifyModal must sanitize embed URL via buildSpotifyEmbedUrl');
+  assert.ok(modalSrc.includes('height={152}') || modalSrc.includes('height="152"'), 'SpotifyModal must use compact 152px embed height');
+  assert.ok(
+    modalSrc.includes('encrypted-media') && modalSrc.includes('picture-in-picture'),
+    'SpotifyModal iframe must set Spotify embed allow permissions'
+  );
+
+  const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
+  assert.ok(css.includes('.spotify-card'), 'retro-sms.css must define .spotify-card');
+  assert.ok(css.includes('max-height: calc(100dvh - 24px);'), '.spotify-card must clamp height inside 100dvh');
+  assert.ok(css.includes('.spotify-embed-frame'), 'retro-sms.css must define .spotify-embed-frame');
+  assert.ok(css.includes('@media (max-width: 380px)'), 'retro-sms.css must tighten modal padding on <= 380px viewports');
+});
+
