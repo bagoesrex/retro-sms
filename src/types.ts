@@ -1,6 +1,6 @@
 export type ScreenMode = 'standby' | 'inbox' | 'message' | 'pin' | 'calling';
 
-export type ActiveModal = 'note' | 'editor' | null;
+export type ActiveModal = 'note' | 'editor' | 'spotify' | null;
 
 export type PhoneMotion = 'idle' | 'vibrate' | 'shake';
 
@@ -22,4 +22,5 @@ export interface GiftConfig {
   stickyNoteLabel: string;
   stickyNoteModalText: string;
   secretMessageBody: string;
+  spotifyTrackUrl: string;
 }

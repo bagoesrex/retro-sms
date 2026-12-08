@@ -200,3 +200,44 @@ test('App.tsx syncs device clock/date on minute boundaries and visibility/focus 
   assert.ok(appSrc.includes('dateLabel={deviceTime.dateLabel}'), 'LcdScreen must receive live device dateLabel');
 });
 
+test('Spotify helpers extract valid track IDs and sanitize untrusted inputs', async () => {
+  const {
+    DEFAULT_CONFIG,
+    DEFAULT_SPOTIFY_TRACK_ID,
+    extractSpotifyTrackId,
+    buildSpotifyEmbedUrl,
+  } = await import('../src/data/messages.ts');
+
+  assert.ok(DEFAULT_CONFIG.spotifyTrackUrl.includes(DEFAULT_SPOTIFY_TRACK_ID));
+  assert.equal(
+    extractSpotifyTrackId('https://open.spotify.com/track/1U1qumuS2O5Qttw8G7UXOZ?si=test123'),
+    '1U1qumuS2O5Qttw8G7UXOZ'
+  );
+  assert.equal(
+    extractSpotifyTrackId('https://open.spotify.com/intl-id/track/41OCQS2Mul3MluLUUsfadr?si=abc'),
+    '41OCQS2Mul3MluLUUsfadr'
+  );
+  assert.equal(
+    extractSpotifyTrackId('spotify:track:1U1qumuS2O5Qttw8G7UXOZ'),
+    '1U1qumuS2O5Qttw8G7UXOZ'
+  );
+  assert.equal(extractSpotifyTrackId('1U1qumuS2O5Qttw8G7UXOZ'), '1U1qumuS2O5Qttw8G7UXOZ');
+
+  assert.equal(extractSpotifyTrackId('javascript:alert(1)'), null);
+  assert.equal(extractSpotifyTrackId('https://evil.example/track/1U1qumuS2O5Qttw8G7UXOZ'), null);
+  assert.equal(
+    extractSpotifyTrackId('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'),
+    null
+  );
+  assert.equal(extractSpotifyTrackId(''), null);
+
+  assert.equal(
+    buildSpotifyEmbedUrl('https://evil.example/track/1U1qumuS2O5Qttw8G7UXOZ'),
+    `https://open.spotify.com/embed/track/${DEFAULT_SPOTIFY_TRACK_ID}?utm_source=generator&theme=0`
+  );
+  assert.equal(
+    buildSpotifyEmbedUrl('https://open.spotify.com/track/41OCQS2Mul3MluLUUsfadr'),
+    'https://open.spotify.com/embed/track/41OCQS2Mul3MluLUUsfadr?utm_source=generator&theme=0'
+  );
+});
+

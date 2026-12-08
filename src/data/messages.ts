@@ -1,5 +1,7 @@
 import type { GiftConfig, SmsMessage } from '../types.ts';
 
+export const DEFAULT_SPOTIFY_TRACK_ID = '1U1qumuS2O5Qttw8G7UXOZ';
+
 export const DEFAULT_CONFIG: GiftConfig = {
   recipient: 'Tole',
   sender: 'Aku',
@@ -8,6 +10,7 @@ export const DEFAULT_CONFIG: GiftConfig = {
   stickyNoteModalText: 'Jangan lupa ya, PIN buat buka pesan terakhir itu tanggal jadian kita:',
   secretMessageBody:
     'Makasih ya sudah\nbertahan & tumbuh\nbareng sejauh ini.\nKamu hebat banget!\n\nSemoga di semua hari\nyang bakal datang,\nkita tetap saling jaga\ndan tetap bersama <3',
+  spotifyTrackUrl: `https://open.spotify.com/track/${DEFAULT_SPOTIFY_TRACK_ID}`,
 };
 
 export const DEFAULT_MESSAGES: readonly SmsMessage[] = [
@@ -67,6 +70,39 @@ export const DEFAULT_MESSAGES: readonly SmsMessage[] = [
 export function sanitizePin(input: string, fallback = DEFAULT_CONFIG.secretPin): string {
   const trimmed = input.trim();
   return /^\d{4}$/.test(trimmed) ? trimmed : fallback;
+}
+
+const SPOTIFY_TRACK_ID_RE = /^[A-Za-z0-9]{22}$/;
+const SPOTIFY_URI_RE = /^spotify:track:([A-Za-z0-9]{22})$/i;
+
+export function extractSpotifyTrackId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (SPOTIFY_TRACK_ID_RE.test(trimmed)) return trimmed;
+
+  const uriMatch = trimmed.match(SPOTIFY_URI_RE);
+  if (uriMatch) return uriMatch[1];
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' || url.hostname !== 'open.spotify.com') {
+      return null;
+    }
+    const segments = url.pathname.split('/').filter(Boolean);
+    const offset = /^intl-[a-z-]+$/i.test(segments[0] ?? '') ? 1 : 0;
+    if (segments[offset] === 'track' && SPOTIFY_TRACK_ID_RE.test(segments[offset + 1] ?? '')) {
+      return segments[offset + 1];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildSpotifyEmbedUrl(input: string, fallbackId = DEFAULT_SPOTIFY_TRACK_ID): string {
+  const safeFallback = SPOTIFY_TRACK_ID_RE.test(fallbackId) ? fallbackId : DEFAULT_SPOTIFY_TRACK_ID;
+  const trackId = extractSpotifyTrackId(input) ?? safeFallback;
+  return `https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`;
 }
 
 export function splitMessagePages(body: string): string[] {
