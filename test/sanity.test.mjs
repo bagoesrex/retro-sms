@@ -322,3 +322,29 @@ test('Lagu Kita message fits cleanly above Putar di Spotify button and avoids na
   assert.ok(musicBarMatch && musicBarMatch[1].includes('flex-shrink: 0;'), '.msg-music-bar must set flex-shrink: 0');
 });
 
+test('Secret message includes 3 local Nokia gallery photos and buildMessages preserves them safely', async () => {
+  const { DEFAULT_CONFIG, DEFAULT_MESSAGES, DEFAULT_SECRET_PHOTOS, buildMessages } =
+    await import('../src/data/messages.ts');
+
+  assert.equal(DEFAULT_SECRET_PHOTOS.length, 3);
+  for (const photo of DEFAULT_SECRET_PHOTOS) {
+    assert.ok(photo.id && photo.alt, 'Each SecretPhoto must have id and alt');
+    assert.ok(photo.src.startsWith('/images/'), `Photo src "${photo.src}" must live under /images/`);
+    assert.ok(photo.caption.length <= 40, `Caption "${photo.caption}" must fit in <= 40 chars`);
+    const assetFile = path.resolve('public', photo.src.replace(/^\//, ''));
+    assert.ok(fs.existsSync(assetFile), `Local image asset ${assetFile} must exist`);
+  }
+
+  assert.equal(DEFAULT_MESSAGES[3].photos?.length, 3);
+
+  const built = buildMessages({
+    ...DEFAULT_CONFIG,
+    secretMessageBody: 'Halaman tunggal',
+  });
+  assert.deepEqual(built[3].pages, ['Halaman tunggal']);
+  assert.equal(built[3].locked, true);
+  assert.equal(built[3].photos?.length, 3);
+  assert.notEqual(built[3].photos, DEFAULT_SECRET_PHOTOS, 'buildMessages must clone photos array');
+  assert.equal(built[0].photos, undefined, 'Non-secret messages must not carry secret photos');
+});
+

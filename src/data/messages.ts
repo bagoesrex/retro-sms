@@ -1,6 +1,27 @@
-import type { GiftConfig, SmsMessage } from '../types.ts';
+import type { GiftConfig, SecretPhoto, SmsMessage } from '../types.ts';
 
 export const DEFAULT_SPOTIFY_TRACK_ID = '1U1qumuS2O5Qttw8G7UXOZ';
+
+export const DEFAULT_SECRET_PHOTOS: readonly SecretPhoto[] = [
+  {
+    id: 'photo-1',
+    src: '/images/kenangan-1.svg',
+    alt: 'Ilustrasi payung saat hujan pertama kita',
+    caption: 'Payung pinjeman pas hujan :)',
+  },
+  {
+    id: 'photo-2',
+    src: '/images/kenangan-2.svg',
+    alt: 'Ilustrasi dua cangkir kopi hangat bersama',
+    caption: 'Ngopi & cerita panjang lebar',
+  },
+  {
+    id: 'photo-3',
+    src: '/images/kenangan-3.svg',
+    alt: 'Ilustrasi langit malam dan bulan sabit',
+    caption: 'Tetap saling jaga selalu <3',
+  },
+];
 
 export const DEFAULT_CONFIG: GiftConfig = {
   recipient: 'Tole',
@@ -64,6 +85,7 @@ export const DEFAULT_MESSAGES: readonly SmsMessage[] = [
       'Makasih ya sudah\nbertahan & tumbuh\nbareng sejauh ini.\nKamu hebat banget!',
       'Semoga di semua hari\nyang bakal datang,\nkita tetap saling jaga\ndan tetap bersama <3',
     ],
+    photos: DEFAULT_SECRET_PHOTOS.map((photo) => ({ ...photo })),
   },
 ];
 
@@ -121,6 +143,7 @@ export function buildMessages(config: GiftConfig): SmsMessage[] {
         locked: true,
         read: false,
         pages: splitMessagePages(config.secretMessageBody),
+        photos: DEFAULT_SECRET_PHOTOS.map((photo) => ({ ...photo })),
       };
     }
     return {

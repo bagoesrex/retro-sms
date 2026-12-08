@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" shape-rendering="crispEdges">
+  <rect width="96" height="64" fill="#ffffff"/>
+  <g fill="#1a2414">
+    <!-- Steam curls -->
+    <rect x="26" y="12" width="2" height="5"/><rect x="28" y="17" width="2" height="4"/>
+    <rect x="33" y="10" width="2" height="5"/><rect x="31" y="15" width="2" height="5"/>
+    <rect x="62" y="12" width="2" height="5"/><rect x="64" y="17" width="2" height="4"/>
+    <rect x="69" y="10" width="2" height="5"/><rect x="67" y="15" width="2" height="5"/>
+    <!-- Pixel heart between cups -->
+    <rect x="45" y="16" width="2" height="2"/><rect x="49" y="16" width="2" height="2"/>
+    <rect x="44" y="18" width="8" height="3"/><rect x="45" y="21" width="6" height="2"/>
+    <rect x="47" y="23" width="2" height="2"/>
+    <!-- Left coffee cup -->
+    <rect x="18" y="26" width="22" height="3"/>
+    <rect x="18" y="29" width="3" height="16"/><rect x="37" y="29" width="3" height="16"/>
+    <rect x="20" y="45" width="18" height="3"/>
+    <rect x="14" y="31" width="4" height="3"/><rect x="14" y="34" width="2" height="6"/><rect x="14" y="40" width="4" height="2"/>
+    <!-- Right coffee cup -->
+    <rect x="56" y="26" width="22" height="3"/>
+    <rect x="56" y="29" width="3" height="16"/><rect x="75" y="29" width="3" height="16"/>
+    <rect x="58" y="45" width="18" height="3"/>
+    <rect x="78" y="31" width="4" height="3"/><rect x="80" y="34" width="2" height="6"/><rect x="78" y="40" width="4" height="2"/>
+    <!-- Table line -->
+    <rect x="10" y="50" width="76" height="3"/>
+    <rect x="16" y="55" width="64" height="2"/>
+  </g>
+</svg>

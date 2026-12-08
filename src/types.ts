@@ -4,6 +4,13 @@ export type ActiveModal = 'note' | 'editor' | 'spotify' | null;
 
 export type PhoneMotion = 'idle' | 'vibrate' | 'shake';
 
+export interface SecretPhoto {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+}
+
 export interface SmsMessage {
   id: string;
   sender: string;
@@ -13,6 +20,7 @@ export interface SmsMessage {
   read: boolean;
   hasMelody: boolean;
   pages: string[];
+  photos?: SecretPhoto[];
 }
 
 export interface GiftConfig {
