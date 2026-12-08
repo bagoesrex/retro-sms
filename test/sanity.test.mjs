@@ -284,3 +284,41 @@ test('EditorModal blocks invalid non-empty Spotify URL with error feedback and r
   assert.ok(editorSrc.includes('aria-invalid'), 'EditorModal Spotify input must expose aria-invalid on error');
 });
 
+test('Lagu Kita message fits cleanly above Putar di Spotify button and avoids nada dering wording', async () => {
+  const { DEFAULT_MESSAGES } = await import('../src/data/messages.ts');
+  const songMsg = DEFAULT_MESSAGES.find((m) => m.hasMelody);
+  assert.ok(songMsg, 'Melody message must exist');
+
+  for (const page of songMsg.pages) {
+    const lines = page.split('\n');
+    assert.ok(
+      lines.length <= 3,
+      `Melody message page has ${lines.length} lines; max 3 lines fit cleanly above .msg-music-bar`
+    );
+    for (const line of lines) {
+      assert.ok(
+        line.length <= 21,
+        `Line "${line}" (${line.length} chars) may wrap inside 196px LCD width`
+      );
+    }
+  }
+
+  for (const relPath of [
+    'src/data/messages.ts',
+    'src/components/SpotifyModal.tsx',
+    'src/components/LcdScreen.tsx',
+    'src/App.tsx',
+    'README.md',
+  ]) {
+    const content = fs.readFileSync(path.resolve(relPath), 'utf8');
+    assert.ok(
+      !/nada dering/i.test(content),
+      `${relPath} must not use "nada dering" wording`
+    );
+  }
+
+  const css = fs.readFileSync(path.resolve('src/styles/retro-sms.css'), 'utf8');
+  const musicBarMatch = css.match(/\.msg-music-bar\s*\{([\s\S]*?)\}/);
+  assert.ok(musicBarMatch && musicBarMatch[1].includes('flex-shrink: 0;'), '.msg-music-bar must set flex-shrink: 0');
+});
+

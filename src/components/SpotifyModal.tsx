@@ -20,7 +20,7 @@ export function SpotifyModal({
   const melodyLabel = melodyPlaying
     ? 'Hentikan 8-bit'
     : soundEnabled
-      ? 'Nada Dering 8-bit'
+      ? 'Melodi 8-bit'
       : '8-bit (Suara Mati)';
 
   return (

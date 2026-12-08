@@ -615,10 +615,12 @@ textarea:focus-visible {
   border-bottom: 1px dashed rgba(26, 36, 20, 0.35);
   padding-bottom: 2px;
   margin-bottom: 4px;
+  flex-shrink: 0;
 }
 
 .msg-text {
   flex: 1;
+  min-height: 0;
   font-size: 17px;
   line-height: 1.18;
   overflow: hidden;
@@ -630,6 +632,7 @@ textarea:focus-visible {
   appearance: none;
   width: 100%;
   margin-top: 4px;
+  flex-shrink: 0;
   border: 1px solid var(--lcd-ink);
   padding: 2px 6px;
   font-family: inherit;

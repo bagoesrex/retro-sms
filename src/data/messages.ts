@@ -49,7 +49,7 @@ export const DEFAULT_MESSAGES: readonly SmsMessage[] = [
     read: false,
     hasMelody: true,
     pages: [
-      'Tekan OK buat putar\nnada dering kecil ini.\n\nTiap denger melodi\nini, inget aku ya ♫',
+      'Tiap denger melodi\nini, inget aku ya ♫\nTekan OK buat putar:',
     ],
   },
   {
