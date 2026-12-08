@@ -260,3 +260,20 @@ test('SpotifyModal wraps ModalBackdrop, uses safe Spotify embed iframe, and CSS 
   assert.ok(css.includes('@media (max-width: 380px)'), 'retro-sms.css must tighten modal padding on <= 380px viewports');
 });
 
+test('App, LcdScreen, and EditorModal integrate SpotifyModal, 8-bit cleanup, and URL input', () => {
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('SpotifyModal'), 'App.tsx must import and render SpotifyModal');
+  assert.ok(appSrc.includes("setActiveModal('spotify')"), 'App.tsx must open SpotifyModal on melody action');
+
+  const closeMatch = appSrc.match(/const handleCloseModal = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(closeMatch, 'handleCloseModal must exist in App.tsx');
+  assert.ok(closeMatch[1].includes('stopMelody()'), 'handleCloseModal must stop any active 8-bit melody');
+
+  const lcdSrc = fs.readFileSync(path.resolve('src/components/LcdScreen.tsx'), 'utf8');
+  assert.ok(lcdSrc.includes('Putar di Spotify'), 'LcdScreen must label the Spotify player trigger cleanly');
+
+  const editorSrc = fs.readFileSync(path.resolve('src/components/EditorModal.tsx'), 'utf8');
+  assert.ok(editorSrc.includes('name="spotifyTrackUrl"'), 'EditorModal must declare name="spotifyTrackUrl"');
+  assert.ok(editorSrc.includes('extractSpotifyTrackId('), 'EditorModal must validate spotifyTrackUrl on submit');
+});
+

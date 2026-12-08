@@ -157,13 +157,7 @@ export function LcdScreen({
   } else if (screen === 'message' && activeMsg) {
     const text = activeMsg.pages[pageIndex] ?? '';
     const isLastPage = pageIndex >= activeMsg.pages.length - 1;
-    const rightLabel = activeMsg.hasMelody
-      ? melodyPlaying
-        ? 'Stop'
-        : 'Putar'
-      : isLastPage
-        ? 'Selesai'
-        : 'Lanjut';
+    const rightLabel = activeMsg.hasMelody ? 'Putar' : isLastPage ? 'Selesai' : 'Lanjut';
 
     bodyContent = (
       <>
@@ -176,7 +170,7 @@ export function LcdScreen({
         <div className="msg-text">{text}</div>
         {activeMsg.hasMelody ? (
           <button type="button" className="msg-music-bar" onClick={onOk}>
-            <span>{melodyPlaying ? 'Sedang diputar...' : 'Tekan OK: Putar'}</span>
+            <span>{melodyPlaying ? 'Nada 8-bit diputar...' : 'Putar di Spotify'}</span>
             <span
               className={`music-notes${melodyPlaying ? ' playing' : ''}`}
               aria-hidden="true"

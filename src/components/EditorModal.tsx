@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { GiftConfig } from '../types.ts';
-import { sanitizePin } from '../data/messages.ts';
+import { sanitizePin, extractSpotifyTrackId } from '../data/messages.ts';
 import { ModalBackdrop } from './ModalBackdrop.tsx';
 
 export interface EditorModalProps {
@@ -16,6 +16,7 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
   const [secretPin, setSecretPin] = useState(config.secretPin);
   const [stickyNoteLabel, setStickyNoteLabel] = useState(config.stickyNoteLabel);
   const [secretMessageBody, setSecretMessageBody] = useState(config.secretMessageBody);
+  const [spotifyTrackUrl, setSpotifyTrackUrl] = useState(config.spotifyTrackUrl);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -26,6 +27,9 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
       secretPin: sanitizePin(secretPin, config.secretPin),
       stickyNoteLabel: stickyNoteLabel.trim() || config.stickyNoteLabel,
       secretMessageBody: secretMessageBody.trim() || config.secretMessageBody,
+      spotifyTrackUrl: extractSpotifyTrackId(spotifyTrackUrl)
+        ? spotifyTrackUrl.trim()
+        : config.spotifyTrackUrl,
     });
   };
 
@@ -95,6 +99,19 @@ export function EditorModal({ config, onSave, onClose }: EditorModalProps) {
             value={stickyNoteLabel}
             onChange={(e) => setStickyNoteLabel(e.target.value)}
             required
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="inputSpotifyTrack">Link / ID Lagu Spotify</label>
+          <input
+            id="inputSpotifyTrack"
+            name="spotifyTrackUrl"
+            type="text"
+            autoComplete="off"
+            placeholder="https://open.spotify.com/track/..."
+            value={spotifyTrackUrl}
+            onChange={(e) => setSpotifyTrackUrl(e.target.value)}
           />
         </div>
 

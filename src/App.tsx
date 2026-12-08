@@ -19,6 +19,7 @@ import { Keypad } from './components/Keypad.tsx';
 import { StickyNote } from './components/StickyNote.tsx';
 import { BottomHint } from './components/BottomHint.tsx';
 import { NoteModal } from './components/NoteModal.tsx';
+import { SpotifyModal } from './components/SpotifyModal.tsx';
 import { Toast } from './components/Toast.tsx';
 
 const DevBrandFooter = import.meta.env.DEV
@@ -273,16 +274,7 @@ export default function App() {
       if (!msg) return;
 
       if (msg.hasMelody) {
-        if (melodyPlaying) {
-          stopMelody();
-          setMelodyPlaying(false);
-        } else {
-          const started = startMelody(soundEnabled, () => setMelodyPlaying(false));
-          setMelodyPlaying(started);
-          if (!started) {
-            showToast('Aktifkan suara untuk memutar melodi.');
-          }
-        }
+        setActiveModal('spotify');
         return;
       }
 
@@ -311,12 +303,10 @@ export default function App() {
     selectedIndex,
     messages,
     activeMsgIndex,
-    melodyPlaying,
     pageIndex,
     pinInput,
     verifyPin,
     triggerMotion,
-    showToast,
   ]);
 
   const handleClear = useCallback(() => {
@@ -452,6 +442,19 @@ export default function App() {
     }
   }, [soundEnabled]);
 
+  const handleToggleMelody = useCallback(() => {
+    if (melodyPlaying) {
+      stopMelody();
+      setMelodyPlaying(false);
+    } else {
+      const started = startMelody(soundEnabled, () => setMelodyPlaying(false));
+      setMelodyPlaying(started);
+      if (!started) {
+        showToast('Aktifkan suara untuk memutar melodi.');
+      }
+    }
+  }, [melodyPlaying, soundEnabled, showToast]);
+
   const handleOpenNote = useCallback(() => {
     setActiveModal('note');
   }, []);
@@ -461,6 +464,8 @@ export default function App() {
   }, []);
 
   const handleCloseModal = useCallback(() => {
+    stopMelody();
+    setMelodyPlaying(false);
     setActiveModal(null);
   }, []);
 
@@ -550,9 +555,7 @@ export default function App() {
     hintText = 'pakai ▲ / ▼ untuk memilih pesan, lalu tekan OK';
   } else if (screen === 'message' && activeMsg) {
     if (activeMsg.hasMelody) {
-      hintText = melodyPlaying
-        ? 'melodi diputar — tekan OK untuk berhenti, C untuk kembali'
-        : 'tekan OK untuk memutar nada dering, C untuk kembali';
+      hintText = 'tekan OK untuk membuka pemutar Spotify, C untuk kembali';
     } else if (pageIndex < activeMsg.pages.length - 1) {
       hintText = 'tekan OK atau ▼ untuk lanjut halaman berikutnya';
     } else {
@@ -640,6 +643,16 @@ export default function App() {
         <NoteModal
           modalText={config.stickyNoteModalText}
           secretPin={config.secretPin}
+          onClose={handleCloseModal}
+        />
+      ) : null}
+
+      {activeModal === 'spotify' ? (
+        <SpotifyModal
+          spotifyTrackUrl={config.spotifyTrackUrl}
+          soundEnabled={soundEnabled}
+          melodyPlaying={melodyPlaying}
+          onToggleMelody={handleToggleMelody}
           onClose={handleCloseModal}
         />
       ) : null}
