@@ -126,6 +126,9 @@ test('Production build outputs exist, fonts copy cleanly, and DEV code is pruned
   for (const fontFile of ['caveat-latin.woff2', 'silkscreen-latin.woff2', 'vt323-latin.woff2']) {
     assert.ok(fs.existsSync(path.resolve('dist/fonts', fontFile)), `dist/fonts/${fontFile} must exist`);
   }
+  for (const imgFile of ['kenangan-1.svg', 'kenangan-2.svg', 'kenangan-3.svg']) {
+    assert.ok(fs.existsSync(path.resolve('dist/images', imgFile)), `dist/images/${imgFile} must exist`);
+  }
 
   const assets = fs.readdirSync(path.resolve('dist/assets'));
   const jsFile = assets.find((f) => f.endsWith('.js'));
@@ -373,6 +376,41 @@ test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay,
   assert.ok(
     frameMatch && frameMatch[1].includes('min-height: 0;') && frameMatch[1].includes('overflow: hidden;'),
     '.lcd-photo-frame must clamp height and hide overflow inside 120px .lcd-body'
+  );
+});
+
+test('LcdScreen renders in-LCD photo gallery and photo viewer without opening any modal', () => {
+  const lcdSrc = fs.readFileSync(path.resolve('src/components/LcdScreen.tsx'), 'utf8');
+  assert.ok(lcdSrc.includes('selectedPhotoIndex'), 'LcdScreen must accept selectedPhotoIndex');
+  assert.ok(lcdSrc.includes('isViewingPhoto'), 'LcdScreen must accept isViewingPhoto');
+  assert.ok(lcdSrc.includes('onSelectPhoto'), 'LcdScreen must accept onSelectPhoto');
+  assert.ok(lcdSrc.includes('onAdvancePhoto'), 'LcdScreen must accept onAdvancePhoto');
+  assert.ok(lcdSrc.includes('lcd-thumb-grid'), 'LcdScreen must render .lcd-thumb-grid');
+  assert.ok(lcdSrc.includes('lcd-photo-stage'), 'LcdScreen must render .lcd-photo-stage');
+  assert.ok(lcdSrc.includes('lcd-pixel-img'), 'LcdScreen must render .lcd-pixel-img');
+
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('isViewingPhoto'), 'App.tsx must track isViewingPhoto state');
+  assert.ok(appSrc.includes('selectedPhotoIndex'), 'App.tsx must track selectedPhotoIndex state');
+  assert.ok(!appSrc.includes("setActiveModal('photo"), 'Clicking a photo must never open a new modal');
+
+  const clearMatch = appSrc.match(/const handleClear = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(clearMatch, 'handleClear must exist in App.tsx');
+  assert.ok(
+    clearMatch[1].includes('isViewingPhoto') && clearMatch[1].includes('setIsViewingPhoto(false)'),
+    'handleClear must exit photo viewer back to gallery before returning to inbox'
+  );
+
+  const openMatch = appSrc.match(/const openMessage = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(
+    openMatch && openMatch[1].includes('setIsViewingPhoto(false)') && openMatch[1].includes('setSelectedPhotoIndex(0)'),
+    'openMessage must reset photo viewer state'
+  );
+
+  const saveMatch = appSrc.match(/const handleSaveConfig = useCallback\(([\s\S]*?)\n  \}, \[/);
+  assert.ok(
+    saveMatch && saveMatch[1].includes('setIsViewingPhoto(false)') && saveMatch[1].includes('setSelectedPhotoIndex(0)'),
+    'handleSaveConfig must reset photo viewer state'
   );
 });
 

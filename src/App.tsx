@@ -40,6 +40,8 @@ export default function App() {
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [activeMsgIndex, setActiveMsgIndex] = useState<number>(0);
   const [pageIndex, setPageIndex] = useState<number>(0);
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number>(0);
+  const [isViewingPhoto, setIsViewingPhoto] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
   const [dialNumber, setDialNumber] = useState<string>('');
@@ -208,6 +210,8 @@ export default function App() {
 
       setActiveMsgIndex(index);
       setPageIndex(0);
+      setSelectedPhotoIndex(0);
+      setIsViewingPhoto(false);
 
       if (target.locked) {
         setScreen('pin');
@@ -238,6 +242,8 @@ export default function App() {
         setPinInput('');
         setScreen('message');
         setPageIndex(0);
+        setSelectedPhotoIndex(0);
+        setIsViewingPhoto(false);
         playUnlockChime(soundEnabled);
         triggerMotion('vibrate', 760);
       } else {
@@ -278,9 +284,29 @@ export default function App() {
         return;
       }
 
-      if (pageIndex < msg.pages.length - 1) {
+      const photos = msg.photos ?? [];
+      const hasGallery = photos.length > 0;
+      const isGalleryPage = hasGallery && pageIndex === msg.pages.length;
+
+      if (isGalleryPage) {
+        if (isViewingPhoto) {
+          if (selectedPhotoIndex < photos.length - 1) {
+            setSelectedPhotoIndex((i) => i + 1);
+          } else {
+            setIsViewingPhoto(false);
+          }
+        } else {
+          setIsViewingPhoto(true);
+        }
+        return;
+      }
+
+      const lastPageIndex = msg.pages.length - 1 + (hasGallery ? 1 : 0);
+      if (pageIndex < lastPageIndex) {
         setPageIndex((p) => p + 1);
       } else {
+        setIsViewingPhoto(false);
+        setSelectedPhotoIndex(0);
         setScreen('inbox');
       }
       return;
@@ -304,6 +330,8 @@ export default function App() {
     messages,
     activeMsgIndex,
     pageIndex,
+    isViewingPhoto,
+    selectedPhotoIndex,
     pinInput,
     verifyPin,
     triggerMotion,
@@ -338,6 +366,12 @@ export default function App() {
     }
 
     if (screen === 'message') {
+      if (isViewingPhoto) {
+        setIsViewingPhoto(false);
+        return;
+      }
+      setIsViewingPhoto(false);
+      setSelectedPhotoIndex(0);
       setScreen('inbox');
       return;
     }
@@ -346,7 +380,7 @@ export default function App() {
       setDialNumber('');
       setScreen('standby');
     }
-  }, [flashBacklight, soundEnabled, screen, dialNumber.length, pinInput.length]);
+  }, [flashBacklight, soundEnabled, screen, dialNumber.length, pinInput.length, isViewingPhoto]);
 
   const handleArrow = useCallback(
     (dir: -1 | 1) => {
@@ -361,8 +395,26 @@ export default function App() {
       if (screen === 'message') {
         const msg = messages[activeMsgIndex];
         if (!msg) return;
+        const photos = msg.photos ?? [];
+        const hasGallery = photos.length > 0;
+        const isGalleryPage = hasGallery && pageIndex === msg.pages.length;
+
+        if (isGalleryPage) {
+          if (isViewingPhoto) {
+            setSelectedPhotoIndex((i) => Math.max(0, Math.min(photos.length - 1, i + dir)));
+            return;
+          }
+          if (dir === -1 && selectedPhotoIndex === 0 && msg.pages.length > 0) {
+            setPageIndex(msg.pages.length - 1);
+            return;
+          }
+          setSelectedPhotoIndex((i) => Math.max(0, Math.min(photos.length - 1, i + dir)));
+          return;
+        }
+
+        const lastPageIndex = msg.pages.length - 1 + (hasGallery ? 1 : 0);
         const next = pageIndex + dir;
-        if (next >= 0 && next < msg.pages.length) {
+        if (next >= 0 && next <= lastPageIndex) {
           setPageIndex(next);
         }
         return;
@@ -372,7 +424,17 @@ export default function App() {
         setScreen('inbox');
       }
     },
-    [flashBacklight, soundEnabled, screen, messages, activeMsgIndex, pageIndex, dialNumber]
+    [
+      flashBacklight,
+      soundEnabled,
+      screen,
+      messages,
+      activeMsgIndex,
+      pageIndex,
+      isViewingPhoto,
+      selectedPhotoIndex,
+      dialNumber,
+    ]
   );
 
   const handleDigit = useCallback(
@@ -431,6 +493,27 @@ export default function App() {
     [flashBacklight, soundEnabled, openMessage]
   );
 
+  const handleSelectPhoto = useCallback(
+    (index: number) => {
+      flashBacklight();
+      playKeyBeep(soundEnabled, 'ok');
+      setSelectedPhotoIndex(index);
+      setIsViewingPhoto(true);
+    },
+    [flashBacklight, soundEnabled]
+  );
+
+  const handleAdvancePhoto = useCallback(() => {
+    flashBacklight();
+    playKeyBeep(soundEnabled, 'ok');
+    const photos = messages[activeMsgIndex]?.photos ?? [];
+    if (selectedPhotoIndex < photos.length - 1) {
+      setSelectedPhotoIndex((i) => i + 1);
+    } else {
+      setIsViewingPhoto(false);
+    }
+  }, [flashBacklight, soundEnabled, messages, activeMsgIndex, selectedPhotoIndex]);
+
   const handleToggleSound = useCallback(() => {
     const next = !soundEnabled;
     setSoundEnabled(next);
@@ -483,6 +566,8 @@ export default function App() {
       setSelectedIndex(0);
       setActiveMsgIndex(0);
       setPageIndex(0);
+      setSelectedPhotoIndex(0);
+      setIsViewingPhoto(false);
       setPinInput('');
       setPinError(false);
       setDialNumber('');
@@ -554,9 +639,18 @@ export default function App() {
   } else if (screen === 'inbox') {
     hintText = 'pakai ▲ / ▼ untuk memilih pesan, lalu tekan OK';
   } else if (screen === 'message' && activeMsg) {
+    const photos = activeMsg.photos ?? [];
+    const hasGallery = photos.length > 0;
+    const isGalleryPage = hasGallery && pageIndex === activeMsg.pages.length;
+    const lastPageIndex = activeMsg.pages.length - 1 + (hasGallery ? 1 : 0);
+
     if (activeMsg.hasMelody) {
       hintText = 'tekan OK untuk membuka pemutar Spotify, C untuk kembali';
-    } else if (pageIndex < activeMsg.pages.length - 1) {
+    } else if (isGalleryPage && isViewingPhoto) {
+      hintText = 'klik foto atau tekan ▲ / ▼ untuk ganti foto, C untuk kembali ke galeri';
+    } else if (isGalleryPage) {
+      hintText = 'klik salah satu foto untuk melihat di layar, ▲ untuk kembali ke teks';
+    } else if (pageIndex < lastPageIndex) {
       hintText = 'tekan OK atau ▼ untuk lanjut halaman berikutnya';
     } else {
       hintText = 'tekan C atau OK untuk kembali ke kotak masuk';
@@ -604,10 +698,14 @@ export default function App() {
                     pinInput={pinInput}
                     pinError={pinError}
                     melodyPlaying={melodyPlaying}
+                    selectedPhotoIndex={selectedPhotoIndex}
+                    isViewingPhoto={isViewingPhoto}
                     onOk={handleOk}
                     onBack={handleClear}
                     onOpenNote={handleOpenNote}
                     onSelectMessage={handleSelectMessage}
+                    onSelectPhoto={handleSelectPhoto}
+                    onAdvancePhoto={handleAdvancePhoto}
                   />
 
                   <NavCluster

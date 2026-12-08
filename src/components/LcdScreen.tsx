@@ -15,10 +15,14 @@ export interface LcdScreenProps {
   pinInput: string;
   pinError: boolean;
   melodyPlaying: boolean;
+  selectedPhotoIndex: number;
+  isViewingPhoto: boolean;
   onOk: () => void;
   onBack: () => void;
   onOpenNote: () => void;
   onSelectMessage: (index: number) => void;
+  onSelectPhoto: (index: number) => void;
+  onAdvancePhoto: () => void;
 }
 
 const LCD_STATUS_BAR = (
@@ -59,10 +63,14 @@ export function LcdScreen({
   pinInput,
   pinError,
   melodyPlaying,
+  selectedPhotoIndex,
+  isViewingPhoto,
   onOk,
   onBack,
   onOpenNote,
   onSelectMessage,
+  onSelectPhoto,
+  onAdvancePhoto,
 }: LcdScreenProps) {
   const unreadCount = messages.reduce((acc, m) => acc + (m.read ? 0 : 1), 0);
   const activeMsg = messages[activeMsgIndex] ?? messages[0];
@@ -155,42 +163,127 @@ export function LcdScreen({
       </>
     );
   } else if (screen === 'message' && activeMsg) {
-    const text = activeMsg.pages[pageIndex] ?? '';
-    const isLastPage = pageIndex >= activeMsg.pages.length - 1;
-    const rightLabel = activeMsg.hasMelody ? 'Putar' : isLastPage ? 'Selesai' : 'Lanjut';
+    const photos = activeMsg.photos ?? [];
+    const hasGallery = photos.length > 0;
+    const totalPages = activeMsg.pages.length + (hasGallery ? 1 : 0);
+    const isGalleryPage = hasGallery && pageIndex === activeMsg.pages.length;
 
-    bodyContent = (
-      <>
-        <div className="msg-meta">
-          <span>Dari: {activeMsg.sender}</span>
-          <span>
-            {pageIndex + 1}/{activeMsg.pages.length}
-          </span>
-        </div>
-        <div className="msg-text">{text}</div>
-        {activeMsg.hasMelody ? (
-          <button type="button" className="msg-music-bar" onClick={onOk}>
-            <span>{melodyPlaying ? 'Nada 8-bit diputar...' : 'Putar di Spotify'}</span>
-            <span
-              className={`music-notes${melodyPlaying ? ' playing' : ''}`}
-              aria-hidden="true"
-            >
-              ♫ ♪
+    if (isGalleryPage && isViewingPhoto) {
+      const safePhotoIndex = Math.max(0, Math.min(selectedPhotoIndex, photos.length - 1));
+      const photo = photos[safePhotoIndex];
+      const hasNextPhoto = safePhotoIndex < photos.length - 1;
+
+      bodyContent = (
+        <>
+          <div className="msg-meta">
+            <span>Foto</span>
+            <span>
+              {safePhotoIndex + 1}/{photos.length}
             </span>
+          </div>
+          <div className="lcd-photo-stage">
+            <button
+              type="button"
+              className="lcd-photo-frame"
+              aria-label={`${photo.alt}. Klik untuk ${hasNextPhoto ? 'foto berikutnya' : 'kembali ke galeri'}`}
+              onClick={onAdvancePhoto}
+            >
+              <img className="lcd-pixel-img" src={photo.src} alt={photo.alt} />
+            </button>
+            <div className="lcd-photo-caption">{photo.caption}</div>
+          </div>
+        </>
+      );
+      softkeyContent = (
+        <>
+          <button type="button" className="softkey-action" onClick={onBack}>
+            Kembali
           </button>
-        ) : null}
-      </>
-    );
-    softkeyContent = (
-      <>
-        <button type="button" className="softkey-action" onClick={onBack}>
-          Kembali
-        </button>
-        <button type="button" className="softkey-action primary" onClick={onOk}>
-          {rightLabel}
-        </button>
-      </>
-    );
+          <button type="button" className="softkey-action primary" onClick={onOk}>
+            {hasNextPhoto ? 'Lanjut' : 'Tutup'}
+          </button>
+        </>
+      );
+    } else if (isGalleryPage) {
+      bodyContent = (
+        <>
+          <div className="msg-meta">
+            <span>Dari: {activeMsg.sender}</span>
+            <span>
+              {pageIndex + 1}/{totalPages}
+            </span>
+          </div>
+          <div className="lcd-gallery-hint">Pilih kenangan:</div>
+          <div className="lcd-thumb-grid">
+            {photos.map((photo, idx) => {
+              const isSelected = idx === selectedPhotoIndex;
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  className={`lcd-thumb-item${isSelected ? ' selected' : ''}`}
+                  aria-pressed={isSelected}
+                  aria-label={`Buka foto ${idx + 1}: ${photo.caption}`}
+                  onClick={() => onSelectPhoto(idx)}
+                >
+                  <span className="lcd-thumb-frame">
+                    <img className="lcd-pixel-img" src={photo.src} alt={photo.alt} />
+                  </span>
+                  <span className="lcd-thumb-badge">#{idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      );
+      softkeyContent = (
+        <>
+          <button type="button" className="softkey-action" onClick={onBack}>
+            Kembali
+          </button>
+          <button type="button" className="softkey-action primary" onClick={onOk}>
+            Buka
+          </button>
+        </>
+      );
+    } else {
+      const text = activeMsg.pages[pageIndex] ?? '';
+      const isLastPage = pageIndex >= totalPages - 1;
+      const rightLabel = activeMsg.hasMelody ? 'Putar' : isLastPage ? 'Selesai' : 'Lanjut';
+
+      bodyContent = (
+        <>
+          <div className="msg-meta">
+            <span>Dari: {activeMsg.sender}</span>
+            <span>
+              {pageIndex + 1}/{totalPages}
+            </span>
+          </div>
+          <div className="msg-text">{text}</div>
+          {activeMsg.hasMelody ? (
+            <button type="button" className="msg-music-bar" onClick={onOk}>
+              <span>{melodyPlaying ? 'Nada 8-bit diputar...' : 'Putar di Spotify'}</span>
+              <span
+                className={`music-notes${melodyPlaying ? ' playing' : ''}`}
+                aria-hidden="true"
+              >
+                ♫ ♪
+              </span>
+            </button>
+          ) : null}
+        </>
+      );
+      softkeyContent = (
+        <>
+          <button type="button" className="softkey-action" onClick={onBack}>
+            Kembali
+          </button>
+          <button type="button" className="softkey-action primary" onClick={onOk}>
+            {rightLabel}
+          </button>
+        </>
+      );
+    }
   } else if (screen === 'pin') {
     const hintMsg = pinError ? 'PIN salah! Cek sticky note' : 'Ketik 4 angka di keypad';
     bodyContent = (
