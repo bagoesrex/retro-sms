@@ -377,6 +377,14 @@ test('Stylesheet defines Nokia LCD monochrome photo filters, dot-matrix overlay,
     frameMatch && frameMatch[1].includes('min-height: 0;') && frameMatch[1].includes('overflow: hidden;'),
     '.lcd-photo-frame must clamp height and hide overflow inside 120px .lcd-body'
   );
+  assert.ok(
+    css.includes('background: var(--lcd-bg);') && css.includes('.lcd-screen.backlight .lcd-photo-frame'),
+    'Photo frames must set opaque --lcd-bg / --lcd-bg-lit backdrop inside .lcd-body stacking context for mix-blend-mode: multiply'
+  );
+  assert.ok(
+    !frameMatch[1].includes('background: transparent'),
+    '.lcd-photo-frame must not use background: transparent inside .lcd-body stacking context'
+  );
 });
 
 test('LcdScreen renders in-LCD photo gallery and photo viewer without opening any modal', () => {
