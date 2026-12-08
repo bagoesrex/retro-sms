@@ -10,7 +10,7 @@ test('HTML metadata and self-hosted fonts are configured without Google Fonts CD
   assert.ok(!html.includes('user-scalable=no'), 'Viewport must not disable zoom');
   assert.ok(!html.includes('fonts.googleapis.com'), 'Must not link Google Fonts CDN');
 
-  for (const fontFile of ['caveat-latin.woff2', 'silkscreen-latin.woff2', 'vt323-latin.woff2']) {
+  for (const fontFile of ['caveat-latin.woff2', 'silkscreen-latin.woff2', 'silkscreen-bold-latin.woff2', 'vt323-latin.woff2']) {
     assert.ok(fs.existsSync(path.resolve('public/fonts', fontFile)), `public/fonts/${fontFile} must exist`);
     assert.ok(
       html.includes('rel="preload"') && html.includes(`/fonts/${fontFile}`),
@@ -166,6 +166,7 @@ test('verifyPin clears pending pinTimerRef to prevent double-verification race o
 test('Phone scene scales dynamically inside flex stage without breakpoints so top-bar stays pinned at top', () => {
   const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
   assert.ok(appSrc.includes('phoneStageRef') && appSrc.includes('phoneSceneRef'), 'App.tsx must separate stage container and scaled phone scene');
+  assert.ok(appSrc.includes('useLayoutEffect('), 'App.tsx must compute initial phone scale synchronously in useLayoutEffect');
   assert.ok(appSrc.includes('ResizeObserver'), 'App.tsx must observe phone-stage size changes');
   assert.ok(!appSrc.includes('compact-stage'), 'App.tsx must not use breakpoint class toggles');
 
@@ -173,6 +174,7 @@ test('Phone scene scales dynamically inside flex stage without breakpoints so to
   assert.ok(css.includes('height: 100dvh;'), '#viewport-lock must use 100dvh for mobile browser bars');
   assert.ok(css.includes('.phone-stage'), 'retro-sms.css must define flexible .phone-stage wrapper');
   assert.ok(css.includes('env(safe-area-inset-top)'), '#stage must respect safe-area-inset-top');
+  assert.ok(css.includes('visibility: hidden;'), '.phone-scene must stay hidden until initial scale is computed');
 });
 
 test('Device clock formats local time/date and aligns updates to minute boundaries', async () => {

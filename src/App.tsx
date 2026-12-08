@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import type { ActiveModal, GiftConfig, PhoneMotion, ScreenMode, SmsMessage } from './types.ts';
 import { DEFAULT_CONFIG, buildMessages } from './data/messages.ts';
 import { formatDeviceDateTime, msUntilNextMinute, type DeviceDateTime } from './clock.ts';
@@ -105,8 +105,8 @@ export default function App() {
     }, 6500);
   }, []);
 
-  // Scale only .phone-scene to fit the flexible middle stage while keeping top-bar pinned at top
-  useEffect(() => {
+  // Scale only .phone-scene before first paint so unscaled phone never flashes on load
+  useLayoutEffect(() => {
     const stageContainer = phoneStageRef.current;
     const phoneScene = phoneSceneRef.current;
     if (!stageContainer || !phoneScene) return;
@@ -117,6 +117,7 @@ export default function App() {
       if (availW <= 0 || availH <= 0) return;
       const scale = Math.max(0.25, Math.min(availW / PHONE_FIT_W, availH / PHONE_FIT_H));
       phoneScene.style.transform = `scale(${scale.toFixed(6)})`;
+      phoneScene.style.visibility = 'visible';
     };
 
     updatePhoneScale();
